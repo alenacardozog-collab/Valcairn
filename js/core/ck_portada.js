@@ -13,6 +13,8 @@
    mismo oro y la misma animación; la V, un 20 % más grande que el resto (la capitular).
    (24/11, v6, para publicar) Sin el subtítulo "✦ Capítulo 1 — La niebla del norte ✦" debajo del título: el juego ya tiene
    el prólogo, los tres capítulos y el final.
+   (29/11, v7, pedido del dueño) "En el título de entrada Valcairn colocá la V en plateado y el resto sí dorado": la capitular
+   va en plata (el mismo degradé de arriba a abajo, de blanco a gris acero) con contorno gris oscuro; el resto, en oro.
    Borrar la línea de index.html deja todo como antes. */
 (function () {
   const ov = document.getElementById('start-menu-overlay');
@@ -23,6 +25,7 @@
   const TITULO = 'Valcairn';                 // (17/11) antes 'Castleknight'
   const CAPITULAR = 1.2;                     // la primera letra, un 20 % más grande
   const ORO = 'linear-gradient(180deg, #fffaf0 0%, #fbe4ae 18%, #efc073 38%, #d18f45 56%, #a7612a 74%, #6f3a16 90%, #4a2410 100%)';
+  const PLATA = 'linear-gradient(180deg, #ffffff 0%, #f1f4f8 18%, #d2d9e1 38%, #a7b1bd 56%, #7b8693 74%, #525b66 90%, #343a43 100%)';   // (29/11, v7) la V
 
   const st = document.createElement('style');
   st.textContent = `
@@ -36,6 +39,7 @@ body.ck-ui2 #start-menu-overlay .ck-tit .l { display: inline-block; background: 
   color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: ${N(0.85)} #2a1406; paint-order: stroke fill;
   opacity: 0; transform-origin: 50% 80%; animation: ckTitLetra 0.62s cubic-bezier(0.2, 0.9, 0.25, 1.25) calc(0.35s + var(--i) * 0.075s) both; }
 body.ck-ui2 #start-menu-overlay .ck-tit .cap { font-size: ${CAPITULAR}em; }
+body.ck-ui2 #start-menu-overlay .ck-tit .l.cap { background-image: ${PLATA}; -webkit-text-stroke-color: #181b20; }
 @keyframes ckTitLetra { 0% { opacity: 0; transform: translateY(-70%) scale(1.7) rotate(-6deg); filter: blur(${N(2)}) brightness(2.6); }
   55% { opacity: 1; transform: translateY(5%) scale(0.95); filter: blur(0) brightness(1.7); } 100% { opacity: 1; transform: none; filter: brightness(1); } }
 /* brillo que cruza las letras (capa encima, recortada a las letras) */

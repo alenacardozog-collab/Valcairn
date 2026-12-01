@@ -15,7 +15,10 @@
    Las burbujas que salen solas (ck_globos.js) no cambian. Va al final de index.html. Borrar su línea vuelve al cuadro de
    antes.
    (23/11, v2, nota del dueño: "si son NPC aparecerá su modelo, pero un poco más grande que el recuadro y no diminutos"): el
-   sprite entero de los que no tienen retrato se agranda hasta casi el alto del retrato (de a píxeles enteros, hasta ×12). */
+   sprite entero de los que no tienen retrato se agranda hasta casi el alto del retrato (de a píxeles enteros, hasta ×12).
+   (25/11, v3, nota 9 del dueño: "cuando hablen los personajes principales deben salir sus portraits de los que salen en el
+   libro"): cuando habla un héroe (Lancent, Aby, Horos, Gork, Urso: por su nombre o por su dibujo), sale su retrato del Libro
+   de Héroes (HEROES[…].portrait) en lugar del sprite, con el nombre en su color. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof document === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -102,6 +105,19 @@ html body.ck-dcine.ck-movil #ck-dialog .ck-dlg-next { right: 18px !important; }
     return ret;
   };
 
+  // (v3) los héroes: el retrato del Libro de Héroes
+  const heroeDe = (name, face) => {
+    try {
+      if (typeof HEROES === 'undefined') return null;
+      const n = String(name || '').trim().toUpperCase(), f = typeof face === 'string' ? face.replace(/_(idle|walk|run|attack\w*|hurt)$/, '') : '';
+      for (const k of Object.keys(HEROES)) {
+        const h = HEROES[k]; if (!h || !h.portrait) continue;
+        if ((n && h.name && n === String(h.name).toUpperCase()) || (f && f === k)) return h;
+      }
+    } catch (e) {}
+    return null;
+  };
+  const hex = c => '#' + ('000000' + (c >>> 0).toString(16)).slice(-6);
   const od0 = P.openDialog;
   P.openDialog = function (name, lines, onEnd, face) {
     const r = od0.apply(this, arguments);
@@ -109,7 +125,8 @@ html body.ck-dcine.ck-movil #ck-dialog .ck-dlg-next { right: 18px !important; }
       estilo();
       const el = document.getElementById('ck-dialog'); if (!el) return r;
       const box = el.querySelector('.ck-dlg-face'), img = box && box.querySelector('img');
-      const c = elenco(name, face), A = window.CK_PRES_ARTE, pintado = c && A && A.retratos && A.retratos[c.id];
+      const c = elenco(name, face), A = window.CK_PRES_ARTE, hz = c ? null : heroeDe(name, face);
+      const pintado = (c && A && A.retratos && A.retratos[c.id]) || (hz && hz.portrait) || null;
       const ret = medir(el, this), movil = document.body.classList.contains('ck-movil');
       let entero = null;
       if (box && img && pintado) { img.src = pintado; box.style.display = ''; }
@@ -120,7 +137,7 @@ html body.ck-dcine.ck-movil #ck-dialog .ck-dlg-next { right: 18px !important; }
       const conCara = !!(box && box.style.display !== 'none' && img && img.getAttribute('src'));
       el.classList.toggle('dc-sprite', conCara && !pintado && !entero && !(box && box.classList.contains('painted')));
       el.classList.toggle('dc-entero', conCara && !!entero);
-      el.style.setProperty('--dc-acento', (c && c.acento) || ORO);
+      el.style.setProperty('--dc-acento', (c && c.acento) || (hz && typeof hz.color === 'number' ? hex(hz.color) : ORO));
       const ancho = entero ? Math.max(96, entero.w) : ret * 0.9;   // (el sprite entero, a su tamaño: el texto empieza al lado)
       el.style.setProperty('--dc-izq', conCara ? Math.round(26 + ancho + 18) + 'px' : (movil ? '18px' : '64px'));
     } catch (e) { console.warn('[diálogo de cine]', e); }

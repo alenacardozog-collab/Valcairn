@@ -31,6 +31,10 @@
   };
   const paso = (S, sp, flip) => {
     if (!sp || !sp.active || !sp.visible) return;
+    // (25/11, v2, nota 29 del dueño: "hay música y sonidos que se pisan") con mucha gente caminando a la vez (la emboscada: diez
+    // caballeros) sonaban decenas de pasos juntos y tapaban los golpes: entre todos (también los de ck_escenas_vida.js), uno
+    // cada 110 ms como mucho
+    const ya = S.time ? S.time.now : 0; if (ya - (S._ckPasoT || 0) < 110) return; S._ckPasoT = ya;
     const tex = (sp.texture && sp.texture.key) || '', sup = piso(S, sp.x, sp.y), n = PASOS[sup], k = cerca(S, sp);
     const chico = CHICO.test(tex), arm = ARMADURA.test(tex);
     son(n[flip ? 0 : 1], (sup === 'grass' ? 0.4 : 0.5) * k * (chico ? 0.8 : 1), { rate: (chico ? 1.22 : arm ? 0.9 : 1) * (0.94 + Math.random() * 0.12) });

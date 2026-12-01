@@ -11,7 +11,10 @@
    - Desde el nivel 4 algunas salen VETERANAS (4% por grado, máx. 25%): un poco más grandes, 50% más de vida,
      más experiencia y una marca dorada sobre la cabeza.
    - El jefe crece la mitad y nunca es veterano.
-   Sacar la línea de index.html vuelve a todo como antes. */
+   Sacar la línea de index.html vuelve a todo como antes.
+   (28/11, v2, pedido del dueño: "quitale el ícono de monedas de encima de los enemigos a todos, eso no me gusta") la marca
+   dorada de las veteranas parecía una moneda: ya no se dibuja. Siguen siendo veteranas (un poco más grandes, más vida y
+   más experiencia), sin nada sobre la cabeza. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -97,7 +100,7 @@
       if (!this.enemies) return r;
       if (!marca || !marca.active || marca.scene !== this) marca = this.add.graphics().setDepth(26002);
       marca.clear();
-      if (this._gameMode !== 'campaign') return r;
+      return r;                                   // (v2) sin la marca dorada de las veteranas (parecía una moneda); lo de abajo ya no corre
       const t = this.time.now;
       this.enemies.getChildren().forEach(e => {
         if (!e.active || e.isDead || !e._ckVeterana) return;

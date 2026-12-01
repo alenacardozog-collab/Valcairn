@@ -5,7 +5,14 @@
    - globo(): un globito chico sobre la cabeza (no los carteles grandes que el dueño sacó en ck_sin_carteles.js).
    No cambia nada por sí solo: lo usan ck_intro.js, ck_gente.js y ck_heroes_npc.js. Borrar su línea apaga esos tres.
    (23/11, v4) El seguro de los 90 s ya no cuenta el tiempo con un diálogo abierto (las escenas largas no se cortan si se lee
-   despacio). */
+   despacio).
+   (25/11, v5, notas 34 y 10 del dueño: "cuidado con los NPC que atraviesan partes que no deberían, ten mucho cuidado en las
+   cinemáticas" y "el Capitán Bruno atraviesa objetos en esta animación"): los actores de las escenas se paraban con el borde
+   de abajo del cuadro en el punto pedido, pero los dibujos de 100×100 (soldados, caballeros, Bruno, el Rey…) tienen los pies
+   a la mitad del cuadro: quedaban dibujados unos 55 px más arriba de donde estaban (Bruno y los soldados caminaban por el
+   foso, sobre las paredes…). Ahora cada actor se para con SUS PIES en el punto (se mide el primer cuadro del dibujo) y el
+   globito sale sobre su cabeza. Y al caminar, si la línea recta pasa por algo que choca (un pozo, un carro, una pared), van
+   por el camino libre del mapa (el mismo que usan los guardias y las bestias), siempre que el rodeo no sea mucho más largo. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -74,20 +81,65 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
     g.putImageData(d, 0, 0);
     S.textures.addSpriteSheet(a, c, { frameWidth: 32, frameHeight: 32 });
   };
+  // (v5) dónde tiene los pies y la cabeza un dibujo (fila más baja y más alta con color del primer cuadro, de 0 a 1)
+  const medidas = {};
+  const medir = f => {
+    try {
+      const k = f.texture.key + '#' + f.name; if (medidas[k] !== undefined) return medidas[k];
+      const img = f.source && f.source.image, w = f.cutWidth, h = f.cutHeight; if (!img || !w || !h) return (medidas[k] = null);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, f.cutX, f.cutY, w, h, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data; let top = -1, bot = -1;
+      for (let y = 0; y < h && top < 0; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { top = y; break; }
+      for (let y = h - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { bot = y; break; }
+      return (medidas[k] = top < 0 ? null : { pie: Math.min(1, (bot + 1) / h), cab: top / h });
+    } catch (e) { return null; }
+  };
   /** Un personaje de la aldea (hoja npcN de 32×32) parado con los pies en (x, y) del área actual. */
   const actor = (S, tex, x, y, o = {}) => {
     const a = o.mundo ? { x: 0, y: 0 } : area(S);
     const sp = S.add.sprite(a.x + x, a.y + y, tex).setOrigin(0.5, 1).setScale(o.escala || (S.currentInterior ? 1.5 : 1.3)).setDepth(a.y + y);
+    const m = medir(sp.frame);                                     // (v5) con los pies en el punto, no el borde del cuadro
+    if (m && m.pie < 0.97) { sp.setOrigin(0.5, m.pie); sp._ckCab = m.cab; }
     const base = o.anim || tex.replace(/_villager$/, '');
     sp._ckAnim = base;
     if (S.anims.exists(base + '_idle')) sp.play(base + '_idle');
     if (o.flip) sp.setFlipX(true);
     return sp;
   };
+  // (v5) el camino libre de (x0, y0) a (x1, y1), en el mundo: null si la recta está libre (o si el rodeo no conviene)
+  const rodeo = (S, x0, y0, x1, y1) => {
+    try {
+      if (!S.navLineFree || !S.navPath || S._ckSinRodeo) return null;
+      const d = Math.hypot(x1 - x0, y1 - y0); if (d < 40) return null;
+      const k0 = 12 / d, k1 = 1 - 12 / d;
+      if (S.navLineFree(x0 + (x1 - x0) * k0, y0 + (y1 - y0) * k0, x0 + (x1 - x0) * k1, y0 + (y1 - y0) * k1)) return null;
+      const P = S.navPath(x0, y0, x1, y1, 6000); if (!P || P.length < 2) return null;
+      const pts = P.map(q => (Array.isArray(q) ? q : [q.x, q.y]));
+      let L = 0, px = x0, py = y0; pts.forEach(([qx, qy]) => { L += Math.hypot(qx - px, qy - py); px = qx; py = qy; });
+      if (L > d * 2.2 + 60) return null;
+      pts[pts.length - 1] = [x1, y1];
+      return pts;
+    } catch (e) { return null; }
+  };
   /** Camina hasta (x, y) del área (o del mundo con o.mundo). */
   const caminar = (S, sp, x, y, vel = 42, o = {}) => new Promise(r => {
     if (!sp || !sp.active) return r();
     const a = o.mundo ? { x: 0, y: 0 } : area(S), tx = a.x + x, ty = a.y + y;
+    // (v5) por el camino libre, de a tramos
+    const ruta = o.recto ? null : rodeo(S, sp.x, sp.y, tx, ty);
+    if (ruta) {
+      const b0 = sp._ckAnim;
+      if (b0 && S.anims.exists(b0 + '_walk')) sp.play(b0 + '_walk', true);
+      const tramo = i => {
+        if (!sp.active) return r();
+        if (i >= ruta.length) { if (b0 && S.anims.exists(b0 + '_idle')) sp.play(b0 + '_idle', true); return r(); }
+        const [qx, qy] = ruta[i], dd = Phaser.Math.Distance.Between(sp.x, sp.y, qx, qy);
+        if (Math.abs(qx - sp.x) > 1) sp.setFlipX(qx < sp.x);
+        S.tweens.add({ targets: sp, x: qx, y: qy, duration: Math.max(30, (dd / vel) * 1000), onUpdate: () => sp.setDepth(sp.y), onComplete: () => tramo(i + 1) });
+      };
+      return tramo(0);
+    }
     const d = Phaser.Math.Distance.Between(sp.x, sp.y, tx, ty);
     if (Math.abs(tx - sp.x) > 1) sp.setFlipX(tx < sp.x);
     const b = sp._ckAnim;
@@ -105,7 +157,7 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
       fontFamily: "'CK Grenze', Georgia, serif", fontSize: '10px', fontStyle: '600', color: '#2b1a0e',
       backgroundColor: 'rgba(243,230,200,0.93)', padding: { x: 4, y: 2 }, wordWrap: { width: 130 }, align: 'center'
     }).setOrigin(0.5, 1).setDepth(29400).setResolution(4).setAlpha(0);
-    const h = alto || (sp.displayHeight ? sp.displayHeight * 0.92 : 40);
+    const h = alto || (sp._ckCab !== undefined ? (sp.originY - sp._ckCab) * sp.displayHeight + 6 : sp.displayHeight ? sp.displayHeight * 0.92 : 40);   // (v5) sobre la cabeza
     const pos = () => { if (sp.active) t.setPosition(Math.round(sp.x), Math.round(sp.y - h)); };
     pos();
     const ev = S.time.addEvent({ delay: 30, loop: true, callback: pos });
@@ -173,5 +225,5 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
     return r;
   };
 
-  window.CK_ESCENA = { correr, esperar, actor, caminar, globo, dialogo, camara, seguir, recolor, animsDe, franjas, area };
+  window.CK_ESCENA = { correr, esperar, actor, caminar, globo, dialogo, camara, seguir, recolor, animsDe, franjas, area, medir };
 })();

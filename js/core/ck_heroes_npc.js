@@ -4,7 +4,7 @@
    - ENCUENTROS: cada vez que entrás a una zona donde ese héroe puede andar en ese momento de la historia (ETAPAS),
      hay chance de que esté (60% si todavía no lo conocés, 40% después). Como mucho uno por zona. Si lo viste, por
      2 minutos no vuelve a aparecer en otro lado. A medida que avanza la historia cambian los lugares donde anda
-     (Horos se va a las Torres de Escarcha después del epílogo, salvo que te deba una misión).
+     (Horos se va al monolito del este después del epílogo, salvo que te deba una misión).
    - MISIONES (MISIONES): dos por héroe. Te la ofrece al hablarle (T) y la aceptás solo. Mientras la hacés, una línea
      chica en el pergamino del objetivo dice qué falta. Al terminarla, el héroe te espera en un lugar fijo (cita) hasta
      que vuelvas a cobrar.
@@ -12,7 +12,10 @@
        Horos:   tres matas de ruda (camino) · las runas de tres lápidas de Brumavieja.
        Aby:     la medalla del abuelo (Brumavieja, por el molino) · una carta para la Abuela Mirta (aldea).
    - Un "!" chico arriba del héroe = tiene una misión para vos; "?" = ya la cumpliste, andá a cobrar.
-   Borrar su línea de index.html los saca (y sus misiones). Usa ck_escenas.js; la carta para Mirta usa ck_gente.js. */
+   Borrar su línea de index.html los saca (y sus misiones). Usa ck_escenas.js; la carta para Mirta usa ck_gente.js.
+   (30/11, v5) los otros héroes salen del tamaño de una persona (CK_HUMANA), no del de Urso; y no andan por el reino
+   en el Capítulo 3 (ck_notas_arreglos_16.js). */
+/* (29/11) sin las Torres de Escarcha: Horos se va al monolito del este y Lancent mira a la frontera. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof STORY_NPCS === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -45,14 +48,14 @@
         'Si ves un lobizón con cara de vivo, ese es el jefe. Dale primero a ese.'] },
       { si: s => s.step >= 7 && !c2(s), sitios: [SIT.salon, SIT.patio, SIT.sur], l: [
         'Mientras vos le dabas al Nigromante, yo limpiaba la ruta del oeste de bandidos. No es lo mismo, ya sé.',
-        'El Rey me ofreció tierras. Le dije que primero quiero ver qué hay en esas Torres de Escarcha.'] },
+        'El Rey me ofreció tierras. Le dije que primero quiero ver qué pasa en la frontera del este.'] },
       { si: s => c2(s) >= 1 && c2(s) <= 2, sitios: [SIT.patio, SIT.plaza], l: [
         'Dicen que en la frontera del este andan orcos. Yo ya afilé la espada. Dos veces, por las dudas.'] },
       { si: s => c2(s) >= 3 && c2(s) <= 8, sitios: [SIT.carreta, SIT.plaza, SIT.patio], l: [
         'El mercader me contó lo de su hija. Yo le cuido la carreta; vos andá por los orcos.',
         'Si ves a Grushak, decile que hay un caballero esperándolo. Bueno, mejor no le digas nada.'] },
       { si: s => c2(s) >= 9, sitios: [SIT.patio, SIT.salon], l: [
-        'Volviste de la frontera. Me alegra. Ahora el Rey quiere mandar a alguien al norte… adiviná a quién.'] }
+        'Volviste de la frontera. Me alegra. Ahora el Rey no recibe a nadie y Sir Gaspar duerme con la llave del portón. No me gusta.'] }
     ],
     wizard: [
       { si: s => s.step <= 3 && !c2(s), sitios: [SIT.biblio, SIT.norte, SIT.posada], l: [
@@ -64,7 +67,7 @@
         'No entres a la capilla sin la llave del sepulturero. Y si podés, sin miedo. Lo segundo es más difícil.'] },
       { si: s => s.step >= 7 && !(s.flags && s.flags.epilogo), sitios: [SIT.posada, SIT.biblio, SIT.norte], l: [
         'Si el Nigromante tenía el Códice, alguien se lo dio. Esos libros no se encuentran en una feria.',
-        'Me voy a las Torres de Escarcha a averiguar quién. Si no vuelvo en dos lunas, no me esperes: vení a buscarme.'] }
+        'Me voy al monolito del este a averiguar quién. Si no vuelvo en dos lunas, no me esperes: vení a buscarme.'] }
     ],
     swordsman: [
       { si: s => s.step <= 1 && !c2(s), sitios: [SIT.posada, SIT.oeste], l: [
@@ -130,7 +133,7 @@
         'La última. Las runas se apagan apenas terminás de copiarlas, como si supieran que ya las viste.'],
       listo: 'Copiaste las runas de tres lápidas. Horos te espera en la posada.',
       gracias: ['A ver… Esto no es lengua de muertos: es letra de vivo. Alguien escribió esto con pulso firme.',
-        'Me lo guardo para las Torres de Escarcha. Tomá, por el mandado. Y lavate las manos.'] },
+        'Me lo guardo para cuando vaya al monolito. Tomá, por el mandado. Y lavate las manos.'] },
     { id: 'medalla', h: 'swordsman', titulo: 'La medalla del abuelo', si: s => s.step >= 4, tipo: 'buscar', icono: 'medalla',
       cosas: [T(Z.ruinas, 240, 470)], cita: SIT.tumba, premio: { monedas: 30, xp: 50 },
       falta: () => 'Buscá la medalla en Brumavieja, por el lado del molino',
@@ -188,7 +191,7 @@
   const enCurso = S => MISIONES.filter(m => { const e = S && S.story && est(S, m.id); return e && (e.e === 'activa' || e.e === 'lista'); });
   const siguen = (S, h) => {
     if (!(h === 'wizard' && S.story && S.story.flags && S.story.flags.epilogo)) return true;
-    return enCurso(S).some(m => m.h === h);   // Horos no se va a las Torres si te debe algo
+    return enCurso(S).some(m => m.h === h);   // Horos no se va al monolito si te debe algo
   };
   const etapa = (S, h) => (S && S.story ? ETAPAS[h].find(r => r.si(S.story)) || null : null);
   const disponibles = S => (S && S.story && S._gameMode === 'campaign' ? HEROES_.filter(h => h !== S.playerHero && siguen(S, h)) : []);
@@ -379,7 +382,7 @@
     if (!an || !an.frames.length || !S.player || !S.player.body) return null;
     const pl = S.player, dx = pl.body.center.x - pl.x, dy = pl.body.bottom - pl.y;
     const sp = S.add.sprite(a.x + sitio.x - dx, a.y + sitio.y - dy, an.frames[0].textureKey, an.frames[0].frame.name)
-      .setOrigin(pl.originX, pl.originY).setScale(pl.scaleX).setDepth(a.y + sitio.y);
+      .setOrigin(pl.originX, pl.originY).setScale(window.CK_HUMANA ? CK_HUMANA(S) : pl.scaleX).setDepth(a.y + sitio.y);   // (30/11) del tamaño de una persona (no de Urso)
     sp.play(k);
     const zona = S.add.zone(a.x + sitio.x, a.y + sitio.y - 4, 16, 8);
     S.physics.add.existing(zona, true);

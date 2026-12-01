@@ -126,7 +126,8 @@
         // los ojos en la oscuridad
         if (!e._ckOjos) e._ckOjos = this.add.graphics().setDepth(27600);
         const g = e._ckOjos; g.clear();
-        if (e._ckVis < 0.5) {
+        // (25/11, v3, nota 23: "estos ojos de píxeles quitáselos a Garra Negra") a él no: sus ojos son los de su escena
+        if (e._ckVis < 0.5 && e.type !== 'werebear_jefe' && !e._ckGarraFinal) {
           const x = e.x + (e.flipX ? -3 : 3), y = e.y - (e.displayHeight || 60) * 0.16, a = (0.5 - e._ckVis) * 2 * (Math.floor(now / 1700 + e.x) % 7 === 0 ? 0.2 : 1);
           g.fillStyle(0xff3b2f, a); g.fillRect(x - 3, y, 2, 1); g.fillRect(x + 1, y, 2, 1);
         }

@@ -15,6 +15,7 @@
    El Caudillo: sprite y hachazo hechos con SpriteLab (js/core/ck_caudillo_assets.js); si no está ese archivo, sale un
    Orco de Élite grande en su lugar.
    Borrar la línea de index.html lo saca entero (las partidas siguen sirviendo). */
+/* (29/11) sin "Torres de Escarcha" ni "próximamente": el Rey abre el capítulo con lo que contó Eloy (el Nigromante no era el único problema) y el cierre ya no anuncia otro capítulo. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof INTERIOR_LAYOUTS === 'undefined') return;
   const P = MainGameScene.prototype,
@@ -163,7 +164,7 @@
     6: 'Fortaleza Orca (portón del norte del pueblo): derrotá al Caudillo Grushak en su trono',
     7: 'Liberá a Mira, la hija del mercader (junto a los armeros del trono)',
     8: 'Volvé al castillo y contale todo al Rey',
-    9: 'Capítulo 2 completo. Las Torres de Escarcha esperan… (próximamente)'
+    9: 'Capítulo 2 completo'
   };
   const OBJETIVO_DE = { 1: ['king', null], 2: ['captain', null], 3: ['mercader', Z.bosque], 5: ['gorak', Z.pueblo], 7: ['mira', Z.fortaleza], 8: ['king', null] };
   const CUENTA = 4;
@@ -234,7 +235,8 @@
         const p = paso(s);
         if (p === 1)
           return [
-            'Justo a tiempo. Mientras peleabas contra la niebla, llegaron jinetes de la frontera del este.',
+            'Eloy me contó lo del Códice. Así que el Nigromante no era el único problema…',
+            'Y llegás justo a tiempo: mientras peleabas contra la niebla, llegaron jinetes de la frontera del este.',
             'Las caravanas que van a la feria no llegan. Los mercaderes hablan de orcos, muchos, con un solo jefe.',
             'Hacía veinte años que los clanes no se unían. Si lo hicieron, alguien los está empujando.',
             'El Capitán Bruno sabe más. Buscalo en el Patio de Armas.'
@@ -243,8 +245,8 @@
           return [
             '¿Grushak, vencido? ¿Y la hija del mercader, a salvo?',
             'Otra vez el reino te debe todo. Tomá esto, y que se sepa en cada aldea quién cuidó la frontera.',
-            'Pero Mira dijo algo que me quita el sueño: Grushak hablaba de un aliado en el norte, entre la escarcha.',
-            'Descansá. Cuando el paso del norte se abra, te voy a necesitar.'
+            'Pero Mira dijo algo que me quita el sueño: Grushak hablaba de alguien de este castillo que les pagaba a los clanes.',
+            'Descansá. Mañana veremos qué hacemos con eso.'
           ];
         return l0(s, hero);
       };

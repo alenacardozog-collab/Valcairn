@@ -6,6 +6,7 @@
    al vencerlo se recupera el Códice, que hay que devolverle a Eloy antes de ver al Rey,
    y al final Eloy deja la pista del Capítulo 2.
    Sacar la línea de index.html lo deja como estaba (las partidas guardadas siguen sirviendo). */
+/* (29/11) el reino es Valcairn: Eloy cierra el Capítulo 1 contando que el Nigromante no era el único problema (el cristal verde es uno de tres; el segundo lo tienen los clanes orcos) y el título del Capítulo 2 ya no dice "Torres de Escarcha · próximamente". */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof STORY_NPCS === 'undefined' || typeof QUESTS === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -82,9 +83,10 @@
         if (p === 'epilogo')
           return [
             'Leí las últimas páginas del Códice. Mejor que no lo hubiera hecho.',
-            'Varek no creó la niebla: la siguió. Escribió que viene de las Torres de Escarcha, más allá del paso del norte.',
-            'Allí algo grande está despertando, y la niebla es apenas su respiración.',
-            'Descansá mientras puedas. Cuando el paso se abra, el reino te va a necesitar otra vez.'
+            'Varek no buscaba hablar con los muertos: buscaba ese cristal verde. Escribió que es uno de tres, y que juntos abren el monolito del este.',
+            'El Nigromante no era el único problema. El segundo cristal lo guardan los clanes orcos de la frontera, sin saber lo que guardan.',
+            'Y anoche llegaron jinetes del este: las caravanas no llegan y hablan de orcos, muchos, con un solo jefe.',
+            'Andá a ver al Rey. Valcairn te va a necesitar otra vez.'
           ];
         if (s.step >= 8) return ['Sigo leyendo el Códice, con guantes y con miedo. Cuando sepa más, te aviso.'];
         if (s.step >= 4 && s.step <= 6)
@@ -236,7 +238,7 @@
     if (id === 'eloy' && p === 'epilogo') {
       f.epilogo = true;
       premio(this, 20, 0, '');
-      this.showZoneTitle('Capítulo 2', 'Las Torres de Escarcha · próximamente');
+      this.showZoneTitle('Capítulo 2', 'La Frontera Orca');
       return nuevoObjetivo(this);
     }
     if (id === 'king' && p === 'codice') return; // primero el Códice

@@ -11,7 +11,12 @@
    - OSO (el común): ZARPAZO con avance, cada 6 s.
    - GRAN ESQUELETO: GOLPE DE TIERRA: levanta el arma y la clava; aro rojo en el piso alrededor, 0,8 s para salir. Cada 7 s.
    - ORCO DE ÉLITE: GIRO: gira con el hacha; aro alrededor, 0,6 s para salir. Cada 8 s.
-   El héroe lento usa la marca _ckLentoHasta (la puede usar cualquiera). Borrar su línea de index.html lo saca. */
+   El héroe lento usa la marca _ckLentoHasta (la puede usar cualquiera).
+   (24/11, v4, nota 35 de notas_para_corregir (7).json: "que los jefes spameen habilidades: si nos acercamos que peguen las de
+   cerca y si nos alejamos que nos tiren las de distancia, pero que varíe la secuencia"): de los ataques que le sirven a la
+   distancia a la que está el héroe, el jefe elige uno al azar (no repite el último si tiene otro), los hace un 25 % más seguido
+   (con un poco de azar en cada espera) y el respiro entre especial y especial es más corto (1,2 s).
+   Borrar su línea de index.html lo saca. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -192,17 +197,21 @@
         if (!vivo(e)) return;
         if (e._ckEsp) { if (now > e._ckEsp + 1500) soltar(this, e); else e.setVelocity(0, 0); return; }   // seguro por si algo se cortó
         const plan = PLAN[e.type]; if (!plan) return;
-        if (e.state !== 'chase' || e.isAttacking || e._ckIntangible) return;
+        // (25/11, v5, nota 18) en la riña del Claro (orcos contra bestias) no tiran sus especiales al héroe mientras no los provoque
+        if (e.state !== 'chase' || e.isAttacking || e._ckIntangible || (e._ckRiña && !e._ckProvocado)) return;
         const cd = e._ckEspCd || (e._ckEspCd = {});
         if (!e._ckEspVio) { e._ckEspVio = now; plan.forEach(([k, cada]) => { cd[k] = now + cada * 0.5; }); return; }   // el primero, a mitad de tiempo
         const d = dist(pies(e), h), enojo = e._ckFases && e._ckFases.enojo;
-        for (const [k, cada, dmin, dmax] of plan) {
-          if (now < (cd[k] || 0) || d < dmin || d > dmax) continue;
-          cd[k] = now + (enojo ? cada * 0.72 : cada);
+        // (v4, nota 35) los que sirven a esta distancia; uno al azar, sin repetir el último si hay otro
+        let sirven = plan.filter(([k, , dmin, dmax]) => now >= (cd[k] || 0) && d >= dmin && d <= dmax);
+        if (sirven.length > 1 && e._ckEspUlt) sirven = sirven.filter(([k]) => k !== e._ckEspUlt);
+        if (sirven.length) {
+          const [k, cada] = sirven[Math.floor(Math.random() * sirven.length)];
+          cd[k] = now + (enojo ? cada * 0.72 : cada) * 0.75 * (0.85 + Math.random() * 0.35);
           // entre especial y especial, un respiro
-          plan.forEach(([k2]) => { if (k2 !== k) cd[k2] = Math.max(cd[k2] || 0, now + 1800); });
+          plan.forEach(([k2]) => { if (k2 !== k) cd[k2] = Math.max(cd[k2] || 0, now + 1200); });
+          e._ckEspUlt = k;
           HACER[k](this, e);
-          break;
         }
       });
     } catch (er) { if (!P._ckEspAv) { P._ckEspAv = 1; console.warn('[especiales]', er); } }

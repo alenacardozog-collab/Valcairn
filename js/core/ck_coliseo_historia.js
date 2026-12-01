@@ -35,7 +35,15 @@
    (23/11, v6, nota 25 del dueño: "Grushak parado, no sentado"): en la Fortaleza espera DE PIE delante del trono, con la
    animación quieta del jefe (la misma que en la arena), mirando hacia la entrada.
    (23/11, v7, nota: "Grushak aparece aquí"): parado en (770, 184), sobre la alfombra delante del trono.
-   Borrar su línea de index.html deja la pelea con Grushak en el trono, como antes. */
+   (24/11, v9, nota 24 de notas_para_corregir (7).json: "nos acorralan acá, hacé que los orcos que lleguen no atraviesen
+   paredes"): los de la captura entran por la puerta de la fortaleza, por la escalera del trono y por el pasillo del este, y
+   caminan por la grilla de caminos hasta su lugar alrededor del héroe (que también es un lugar libre, no adentro de una pared).
+   Borrar su línea de index.html deja la pelea con Grushak en el trono, como antes.
+   (30/11, v12) el contingente de orcos que rodea al héroe se mide contra una persona (CK_HUMANA), no contra Urso. */
+/* (30/11, v11, nota 33 de notas_para_corregir (11).json: "al derrotar al caudillo y que nos diga eso, llega un contingente de
+   orcos que nos rodea y llega Elia, dice que ganamos en buena ley y nos abren la puerta"): después de las palabras de Grushak
+   entran ocho orcos por las dos rejas y rodean al héroe; Elia baja a la arena ("¡BASTA!"), les recuerda la ley de la arena y el
+   orco de la guardia manda abrir la reja de abajo; los orcos se van. Elia queda donde terminó la escena. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof INTERIOR_LAYOUTS === 'undefined' || !window.CK_COLISEO) return;
   const P = MainGameScene.prototype, D = window.EDITOR_DATA;
@@ -45,7 +53,9 @@
   const RONDAS = ['orc_campeon', 'cazador_ulrak', 'bestia_kragmor'];   // (14/11, nota 130) el del escudo, el huargo, el gorila
   const PUERTAS = [[356, 382], [1086, 374], [718, 322]];          // dónde aparece cada campeón (sin ck_coliseo_gradas.js)
   const REJAS = ['izq', 'der', 'arr'];                              // por qué reja entra cada uno (con ck_coliseo_gradas.js)
-  const TRIBUNA = { x: 718, y: 128 }, TRONO_FORT = { x: 835, y: 178 }, GRUSHAK_PARADO = { x: 770, y: 184 };
+  const TRIBUNA = { x: 718, y: 128 }, TRONO_FORT = { x: 835, y: 178 }, GRUSHAK_PARADO = { x: 752, y: 179 };   // (24/11, v8, nota 23: parado delante del trono, no encima)
+  // (25/11, v10, nota 26: "el caudillo está parado sobre la X que dibujé acá") los pies sobre la X del dueño, (751, 175), al pie
+  // de la escalera de la alfombra; antes (770, 154)
   const LLEGA = { patio: { x: 40, y: 258 }, patioPuerta: { x: 214, y: 112 }, fort: { x: 140, y: 500 }, fortTrono: { x: 760, y: 250 }, pueblo: { x: 778, y: 50 }, col: { x: 718, y: 596 } };
   const fl = s => (s.flags = s.flags || {});
   const paso = s => (s && s.flags && s.flags.c2) || 0;
@@ -53,6 +63,7 @@
   const zona = S => (S.currentZoneKey ? S.currentZoneKey() : '');
   const vivo = e => e && e.active && !e.isDead;
   const son = (k, v, o) => { try { return sfx.fx(k, v, o); } catch (e) { return false; } };
+  const R = (a, b) => a + Math.random() * (b - a);
 
   // ------------------------------------------------------------------ conexiones
   const envolver = (id, extra) => {
@@ -115,6 +126,10 @@
         const rey = parado
           ? this.add.sprite(a.x + rx, a.y + ry, 'orc_warlord_idle').setOrigin(0.5, 0.92).setScale(ER.scale || 1.2).setDepth(a.y + ry).setFlipX(true)
           : this.add.sprite(a.x + TRONO_FORT.x, a.y + ry, 'ckc_rey_idle').setOrigin(0.5, 0.9).setScale(0.9).setDepth(a.y + ry);   // (15/11) +20 %
+        // (v10, nota 26) los pies de verdad: en estos cuadros de 100 el dibujo termina mucho más arriba que y 92 (a escala 1.7
+        // quedaba ~50 px por encima del punto, al lado del trono); se mide el cuadro como CK_ESCENA.actor
+        const pies = parado && window.CK_ESCENA && CK_ESCENA.medir ? CK_ESCENA.medir(rey.frame) : null;
+        if (pies && pies.pie < 0.97) rey.setOrigin(0.5, pies.pie);
         if (parado && this.anims.exists('orc_warlord_idle')) rey.play('orc_warlord_idle');
         else this.tweens.add({ targets: rey, scaleY: 0.918, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         (a.objs || (a.objs = [])).push(rey);
@@ -155,7 +170,8 @@
       ], 'orc_warlord_idle');
       await E.camara(S, SITIO.x, SITIO.y + 10, 900);
       const chica = (a.objs || []).find(o => o && o.active && o.texture && /^(npc8|ck_mira)_villager$/.test(o.texture.key) && Math.abs(o.x - a.x - SITIO.x) < 8);
-      if (chica && E.globo) E.globo(S, chica, '¡Ayuda! ¡Es una trampa!', 2200);
+      // (v8, nota 22: "acá ella no pide ayuda, ya que no quiere ser rescatada; más bien murmura algo pero no le entendemos")
+      if (chica && E.globo) E.globo(S, chica, '…mmh… nnh… …', 2200);
       await E.dialogo(S, 'Grushak, el Caudillo', [
         'Mirala bien. La princesa Elia, encadenada a mis pies. Mi trofeo.',
         '¿Creíste que un gusano del castillo iba a llevársela así nomás? ¡JA!',
@@ -165,23 +181,59 @@
     }).then(sigue).catch(sigue);
   };
   // la legión: orcos que entran por los bordes y cierran el círculo
+  // (v9, nota 24) entran por donde se entra (la puerta de abajo, la escalera del trono, el pasillo del este) y caminan por la
+  // grilla de caminos, no a través de las paredes; antes salían de un círculo de 420 px alrededor del héroe
+  const ENTRAN_FORT = [[140, 506], [176, 498], [640, 258], [656, 246], [884, 440], [866, 462], [110, 500], [628, 272]];
   const captura = S => {
-    const s = S.story, c = col(s), p = S.player;
-    S._ckEscena = true; S.player.setVelocity(0, 0); if (p.body) p.body.enable = false;
+    const s = S.story, c = col(s), p = S.player, a = S.currentInterior.area;
+    S._ckEscena = true; S.player.setVelocity(0, 0);
+    const pie = { x: p.body ? p.body.center.x : p.x, y: p.body ? p.body.bottom : p.y + 12 };
+    if (p.body) p.body.enable = false;
     S.cameras.main.shake(900, 0.006); son('orc_attack', 1, { rate: 0.6 });
-    const orcos = [];
+    const orcos = [], OFF = 14, VEL = 175;
+    let G = null; try { G = S.navGrid ? S.navGrid(false) : null; } catch (e) {}
+    let tarda = 0;
     for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2, x0 = p.x + Math.cos(a) * 420, y0 = p.y + Math.sin(a) * 260, x1 = p.x + Math.cos(a) * 54, y1 = p.y + Math.sin(a) * 34;
+      const an = (i / 16) * Math.PI * 2;
+      let gx = pie.x + Math.cos(an) * 56, gy = pie.y + Math.sin(an) * 34;
+      if (G && S.navNearestCell) { const cel = S.navNearestCell(G, gx, gy, 6); if (cel) { gx = G.x + cel[0] * 8 + 4; gy = G.y + cel[1] * 8 + 4; } }
+      const en = ENTRAN_FORT[i % ENTRAN_FORT.length], sx = a.x + en[0] + (i % 3 - 1) * 6, sy = a.y + en[1];
+      let ruta = null; try { ruta = S.navPath ? S.navPath(sx, sy, gx, gy, 9000, false) : null; } catch (e) {}
+      if (!ruta) ruta = [[gx, gy]];
       const tipo = ['orc', 'orc_armored', 'orc_elite'][i % 3];
-      const o = S.add.sprite(x0, y0, tipo + '_idle').setScale(1.45).setDepth(y1 + 30).setFlipX(x1 < x0);
+      const o = S.add.sprite(sx, sy - OFF, tipo + '_idle').setScale(1.45).setDepth(sy + 30).setAlpha(0);
       if (S.anims.exists(tipo + '_walk')) o.play(tipo + '_walk');
-      S.tweens.add({ targets: o, x: x1, y: y1, duration: 1500 + (i % 4) * 150, ease: 'Sine.easeOut', onUpdate: () => o.setDepth(o.y + 30), onComplete: () => S.anims.exists(tipo + '_idle') && o.play(tipo + '_idle') });
       orcos.push(o);
+      let largo = 0, px0 = sx, py0 = sy; ruta.forEach(([x, y]) => { largo += Math.hypot(x - px0, y - py0); px0 = x; py0 = y; });
+      const salida = (i >> 1) * 140;
+      tarda = Math.max(tarda, salida + largo / VEL * 1000);
+      const paso = k => {
+        if (!o.active) return;
+        if (k >= ruta.length) { o.setFlipX(pie.x < o.x); if (S.anims.exists(tipo + '_idle')) o.play(tipo + '_idle'); return; }
+        const [x, y] = ruta[k], d = Math.hypot(x - o.x, y - OFF - o.y);
+        if (Math.abs(x - o.x) > 1) o.setFlipX(x < o.x);
+        S.tweens.add({ targets: o, x, y: y - OFF, duration: Math.max(40, d / VEL * 1000), onUpdate: () => o.setDepth(o.y + OFF + 16), onComplete: () => paso(k + 1) });
+      };
+      S.time.delayedCall(salida, () => { if (!o.active) return; S.tweens.add({ targets: o, alpha: 1, duration: 180 }); paso(0); });
     }
-    S.time.delayedCall(1200, () => S.createFloatingText(p.x, p.y - 50, '¡ESTÁS RODEADO!', 0xff6b6b));
-    S.time.delayedCall(2600, () => {
+    tarda = Math.min(5200, Math.max(2200, tarda));
+    S.time.delayedCall(Math.min(1400, tarda * 0.5), () => S.createFloatingText(p.x, p.y - 50, '¡ESTÁS RODEADO!', 0xff6b6b));
+    // (25/11, v10, nota 27: "antes de capturarnos escuchamos sonidos de un golpe") el orco que quedó más cerca, por la espalda,
+    // le da un golpe en la nuca: el golpe seco, un destello, el héroe se va de costado y recién ahí se apaga la pantalla
+    S.time.delayedCall(tarda + 200, () => {
+      const atras = orcos.filter(o => o.active).sort((q, r) => Math.hypot(q.x - pie.x, q.y - pie.y) - Math.hypot(r.x - pie.x, r.y - pie.y))[0];
+      if (atras) { atras.setFlipX(pie.x < atras.x); const k = atras.texture.key.replace(/_idle$/, '') + '_attack1'; if (S.anims.exists(k)) atras.play(k); }
+      S.time.delayedCall(260, () => {
+        son('ck_golpe_nuca', 1) || son('sword_hit', 0.9, { rate: 0.55 });
+        try { S.cameras.main.flash(140, 255, 240, 220); S.cameras.main.shake(260, 0.01); } catch (e) {}
+        p.setTint(0x8a7a7a);
+        S.tweens.add({ targets: p, angle: p.flipX ? -84 : 84, duration: 320, ease: 'Quad.easeIn' });
+      });
+    });
+    S.time.delayedCall(tarda + 1150, () => {
       if (p.body) p.body.enable = true; S._ckEscena = false;
       c.capturado = true; c.ronda = c.ronda || 0; S.saveStory && S.saveStory();
+      S._ckColTirado = true;                                   // (v10, nota 27) llega al coliseo tirado en el piso
       S.ckEntrar(COL, LLEGA.col);                              // el fundido y la pantalla de carga los pone ckEntrar
       S.time.delayedCall(300, () => orcos.forEach(o => o.destroy()));
     });
@@ -264,10 +316,11 @@
       const l0 = M.lines;
       Object.defineProperty(M, 'name', { configurable: true, get: () => (escena && esElia(escena.story) ? 'Princesa Elia' : 'Mira') });
       Object.defineProperty(M, 'face', { configurable: true, get: () => (escena && !esElia(escena.story) && escena.textures.exists('ck_mira_villager') ? 'ck_mira_villager' : 'npc8_villager') });
+      // (v8, nota 22) la princesa no pide que la rescaten: no levanta la vista y murmura algo que no se entiende
       M.lines = (s, hero) => esElia(s) ? [
-        '¡No! ¡No te acerques al trono!',
-        'Soy Elia… la hija del Rey Aldric. Grushak me tiene acá encadenada desde hace semanas.',
-        'Te está esperando. Dice que quiere ver de qué está hecho un héroe del castillo… ¡Es una trampa!'
+        '(Está sentada contra la pared, con la mirada en el piso. No levanta la cabeza.)',
+        '…mmh… nnh… … …',
+        '(Murmura algo, pero no se le entiende nada.)'
       ] : l0(s, hero);
     }
   } catch (e) { console.warn('[coliseo] mira', e); }
@@ -284,15 +337,55 @@
     }
     if (c.ronda >= 3) { S.time.delayedCall(1500, () => final(S)); return; }   // (14/11) sigue en el trono hasta que salta
     // (15/11, nota 46) la primera vez, la bienvenida de Grushak antes de presentar al primero
-    if (!c.intro) { S.time.delayedCall(1400, () => bienvenida(S)); return; }
+    if (!c.intro) { tirado(S); S.time.delayedCall(1100, () => bienvenida(S)); return; }
     S.time.delayedCall(1800, () => ronda(S));
+  };
+  // (25/11, v10, nota 27: "al pasar al coliseo escuchamos el sonido como que nos tiran, estamos acostados y nos levantamos y ahí
+  // empieza la animación de Grushak") el héroe llega sin verse; en la escena cae de costado sobre la arena (el golpe del cuerpo,
+  // polvo), queda tirado un momento y se levanta despacio (ropa, quejido); recién ahí la cámara va a la tribuna
+  const tirado = S => {
+    const p = S.player; if (!p) return;
+    p._ckTirado = true; p.setVelocity && p.setVelocity(0, 0);
+    p.setAngle(p.flipX ? -84 : 84).setAlpha(0).setTint(0x9a8a8a);
+    if (p.body) p.body.enable = false;
+    S.time.delayedCall(9000, () => levantado(S, true));        // por las dudas: nunca queda tirado
+  };
+  const levantado = (S, ya) => {
+    const p = S.player; if (!p || !p._ckTirado) return;
+    p._ckTirado = false;
+    if (ya) { S.tweens.killTweensOf(p); p.setAngle(0).setAlpha(1).clearTint(); }
+    if (p.body) p.body.enable = true;
+  };
+  const caerYLevantarse = async (S, E) => {
+    const p = S.player; if (!p || !p._ckTirado) return;
+    // cae cuando ya se fue la pantalla de carga (si no, el golpe quedaba tapado por el cartel del lugar)
+    for (let i = 0; i < 50 && (S._ckCargando || document.querySelector('#ck-carga.on')); i++) await E.esperar(100);
+    await E.esperar(450);
+    const y0 = p.y;
+    p.setAlpha(1); p.y = y0 - 22;
+    await new Promise(r => S.tweens.add({ targets: p, y: y0, duration: 230, ease: 'Quad.easeIn', onComplete: r }));
+    son('ck_cuerpo_tirado', 1) || son('ck_aterriza', 0.9);
+    try { S.cameras.main.shake(220, 0.005); } catch (e) {}
+    try { const FX = window.CK_JEFES_FX; if (FX && FX.escombros) FX.escombros(S, p.x, y0 + 10, 18, 6); } catch (e) {}
+    for (let i = 0; i < 5; i++) {
+      const d = S.add.circle(p.x + R(-18, 18), y0 + 8 + R(-3, 3), R(4, 8), 0xc8a878, 0.5).setDepth(p.depth + 1);
+      S.tweens.add({ targets: d, x: d.x + R(-16, 16), y: d.y - R(4, 12), scale: 2, alpha: 0, duration: R(500, 800), onComplete: () => d.destroy() });
+    }
+    await E.esperar(1400);
+    son('ck_levantarse', 0.95) || son('ck_ropa', 0.6);
+    S.tweens.add({ targets: p, y: y0 - 3, duration: 380, yoyo: true, ease: 'Sine.easeOut' });
+    await new Promise(r => S.tweens.add({ targets: p, angle: 0, duration: 900, ease: 'Sine.easeInOut', onComplete: r }));
+    p.clearTint();
+    levantado(S, false);
+    await E.esperar(500);
   };
   const bienvenida = S => {
     const s = S.story, c = col(s), E = window.CK_ESCENA;
-    if (zona(S) !== Z.col) return;
-    const sigue = () => { c.intro = true; S.saveStory && S.saveStory(); ronda(S); };
+    if (zona(S) !== Z.col) { levantado(S, true); return; }
+    const sigue = () => { levantado(S, true); c.intro = true; S.saveStory && S.saveStory(); ronda(S); };
     if (!E || !E.correr) { sigue(); return; }
     E.correr(S, async () => {
+      await caerYLevantarse(S, E);
       await E.camara(S, TRIBUNA.x, TRIBUNA.y + 30, 1100);
       try { window.CK_COLISEO_GRADAS && CK_COLISEO_GRADAS.alboroto && CK_COLISEO_GRADAS.alboroto(S, 2, 3000); } catch (e) {}
       son('ck_cuerno_orco', 0.8) || son('orc_attack', 0.9, { rate: 0.6 });
@@ -428,7 +521,53 @@
     // (15/11, nota 47) Grushak, vencido, cumple la ley de la arena
     const E = window.CK_ESCENA, sigue = () => liberar(S, true);
     const L = ['Grrr… Te vas a arrepentir de tu decisión, humano.', 'Pero ganaste. Y en mi arena manda la ley: la chica es tuya, te la podés llevar.', '¡Abran la reja de abajo! ¡Que se vayan antes de que me arrepienta yo!'];
-    if (E && E.correr) E.correr(S, async () => { await E.dialogo(S, 'Grushak, malherido', L, 'orc_warlord_idle'); }).then(sigue).catch(sigue);
+    // (30/11, v11, nota 33 de notas_para_corregir (11).json: "al derrotar al caudillo y que nos diga eso, llega un contingente de
+    // orcos que nos rodea y llega Elia: dice que ganamos en buena ley y nos abren la puerta")
+    let elia = null;
+    const sigue2 = () => {
+      sigue();
+      try {
+        const pr = S._colPrin, a = S.currentInterior.area;
+        if (elia && elia.active && pr && pr.active) {
+          pr.setPosition(elia.x, elia.y).setDepth(elia.y);
+          (a.talkers || []).forEach(t => { if (t.colPrin) { t.x = elia.x - a.x; t.y = elia.y - a.y - 6; } });
+        }
+        if (elia) elia.destroy();
+      } catch (e) {}
+    };
+    if (E && E.correr) E.correr(S, async () => {
+      await E.dialogo(S, 'Grushak, malherido', L.slice(0, 2), 'orc_warlord_idle');
+      const a = S.currentInterior.area, b = S.player.body, hx = (b ? b.center.x : S.player.x) - a.x, hy = (b ? b.bottom : S.player.y) - a.y;
+      const k = Math.max(1.2, (window.CK_HUMANA ? CK_HUMANA(S) : Math.abs(S.player.scaleX)) || 1.5);   // (30/11) contra una persona, no contra Urso
+      // el contingente: entran por las dos rejas y rodean al héroe
+      son('ck_cuerno_orco', 0.9) || son('ck_f_orco_grito', 0.8);
+      S.cameras.main.shake(500, 0.004);
+      const TIPOS = ['orc', 'orc_armored', 'orc_elite', 'orc', 'orc_armored', 'orc', 'orc_elite', 'orc'];
+      const GR = window.CK_COLISEO_GRADAS, PU = (GR && GR.PUERTA) || { izq: { de: [342, 334] }, der: { de: [1093, 328] } };
+      const orcos = TIPOS.map((t, i) => {
+        const de = (i % 2 ? PU.der : PU.izq).de, key = S.textures.exists(t + '_idle') ? t + '_idle' : 'orc_idle';
+        const o = E.actor(S, key, de[0], de[1], { escala: k, anim: S.textures.exists(t + '_idle') ? t : 'orc' }); o._t = t; return o;
+      });
+      if (GR && GR.abrir) { try { GR.abrir(S, 'izq'); GR.abrir(S, 'der'); } catch (e) {} }
+      await E.camara(S, hx, hy - 30, 600);
+      await Promise.all(orcos.map((o, i) => { const an = (i / orcos.length) * Math.PI * 2, d = 96 + (i % 2) * 18; return new Promise(r => S.time.delayedCall(i * 140, async () => { await E.caminar(S, o, hx + Math.cos(an) * d, hy + Math.sin(an) * d * 0.6, 150); o.setFlipX(o.x > a.x + hx); r(); })); }));
+      son('ck_f_orco_grito', 0.8, { rate: 0.9 }); S.cameras.main.shake(400, 0.006);
+      E.globo(S, orcos[2], '¡El humano no sale vivo de acá!', 1900);
+      await E.esperar(900);
+      E.globo(S, orcos[5], '¡Por el Caudillo!', 1600);
+      await E.globo(S, S.player, '…Genial.', 1500);
+      // Elia baja a la arena y los frena
+      const ek = S.textures.exists('npc8_villager') ? 'npc8_villager' : 'ckc_princesa';
+      elia = E.actor(S, ek, 840, 600, { escala: 1.55 });
+      E.globo(S, elia, '¡BASTA!', 1400);
+      son('ck_grito', 0.5, { rate: 1.5 });
+      await E.caminar(S, elia, hx + 36, hy + 6, 120);
+      elia.setFlipX(true);
+      await E.dialogo(S, 'Princesa Elia', ['¡Bajen las armas!', 'Ganó en buena ley. Su Caudillo lo dijo: en la arena manda la ley.', '¿O ahora los orcos de Grushak no tienen palabra?'], 'npc8_villager');
+      await E.dialogo(S, 'Orco de la guardia', ['…', 'La chica tiene razón. La ley es la ley.', '¡Abran la reja de abajo! ¡Que se vayan!'], 'orc_elite_idle');
+      // se apartan y se van
+      await Promise.all(orcos.map((o, i) => new Promise(r => S.time.delayedCall(i * 90, async () => { const de = (i % 2 ? PU.der : PU.izq).de; await E.caminar(S, o, de[0], de[1], 130); S.tweens.add({ targets: o, alpha: 0, duration: 250, onComplete: () => o.destroy() }); r(); }))));
+    }).then(sigue2).catch(sigue2);
     else S.openDialog('Grushak, malherido', L, sigue, 'orc_warlord_idle');
   };
   const liberar = (S, nueva) => {

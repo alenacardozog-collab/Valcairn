@@ -1,0 +1,11 @@
+Fondo animado de los creditos (ck_final_creditos.js)
+
+Pone aca tu fondo en loop con uno de estos nombres (el primero que exista):
+  fondo_creditos.webm   (video, sin sonido, en loop)
+  fondo_creditos.mp4
+  fondo_creditos.webp   (imagen animada)
+  fondo_creditos.gif
+  fondo_creditos.png    (imagen quieta)
+
+Se estira para cubrir la pantalla (como "cover") y se ve con 75% de opacidad detras de los creditos.
+Mientras no haya ninguno, se usa uno dibujado: el castillo de noche con estrellas y luciernagas.

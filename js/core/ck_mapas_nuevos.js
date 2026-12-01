@@ -4,6 +4,7 @@
    - la puerta del Gran Salón (en el patio del castillo) lleva al "Salón del Trono 3", y su salida vuelve al patio;
    - el Rey Aldric espera sentado en el trono; al hablarle se levanta, baja del estrado y después recorre el salón.
    Va fuera del bloque del Taller en index.html: las exportaciones del editor no lo pisan. Si un mapa no está, todo queda como antes. */
+/* (29/11) la princesa es Elia (antes, Lía). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype,
@@ -109,7 +110,7 @@
     ],
     charlas: [
       [212, 106, ['Reina Elara: Bienvenido a nuestra casa 👑', 'Reina Elara: El jardín ya no huele igual desde que llegó la niebla…'], 30],
-      [268, 108, ['Princesa Lía: ¿Es cierto que viste las ruinas? 😮', 'Princesa Lía: ¡Yo también quiero aprender a usar la espada!'], 30],
+      [268, 108, ['Princesa Elia: ¿Es cierto que viste las ruinas? 😮', 'Princesa Elia: ¡Yo también quiero aprender a usar la espada!'], 30],
       [
         128,
         254,

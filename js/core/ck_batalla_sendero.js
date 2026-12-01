@@ -13,6 +13,8 @@
       (acorazados y de élite). Gorvak se retira como antes ("te espero en la arena") y, casi a los 500, Bruno cae herido:
       retirada (paso 5). Mientras dura, el portón del Pueblo está cerrado.
    En los dos mapas, mientras dura la batalla, no salen las patrullas de siempre (ck_sendero_orco.js, ck_afueras_orcas.js).
+   (24/11, v3, nota 48 de notas_para_corregir (7).json) los soldados que tienden las escaleras se paran con los pies (origen
+   0.61), como los de la línea (ck_batalla_orca.js v5): antes se veían 48 px más arriba, sobre la grieta.
    Va después de ck_afueras_orcas.js. Borrar su línea de index.html vuelve la batalla a las Tierras Orcas. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof INTERIOR_LAYOUTS === 'undefined' || !window.CK_BATALLA_ORCA || !CK_BATALLA_ORCA.frentes) return;
@@ -110,15 +112,16 @@
     const ayudantes = [];
     const soldado = (g, x, y) => {
       const k = 'g_' + g + '_idle'; if (!S.textures.exists(k)) return null;
-      const sp = S.add.sprite(a.x + x, a.y + y, k).setOrigin(0.5, 1).setScale(1.2).setDepth(a.y + y);
+      const sp = S.add.sprite(a.x + x, a.y + y, k).setOrigin(0.5, 0.61).setScale(1.2).setDepth(a.y + y);   // (v3, nota 48)
       if (S.anims.exists(k)) sp.play(k);
       sp._ckAnim = 'g_' + g; ayudantes.push(sp); return sp;
     };
     const una = async (e, i) => {
-      const s1 = soldado(i ? 'axeman' : 'lancer', e.x0 - 50, e.y - 2), s2 = soldado(i ? 'lancer' : 'axeman', e.x0 - 56, e.y + 14);
+      // (24/11, v2, nota 49) sin hacheros (son de los mercenarios): lanceros a pie y jinetes
+      const s1 = soldado(i ? 'templar' : 'lancer', e.x0 - 50, e.y - 2), s2 = soldado(i ? 'lancer' : 'templar', e.x0 - 56, e.y + 14);
       if (E && E.caminar) await Promise.all([E.caminar(S, s1, e.x0 - 12, e.y - 4, 60), E.caminar(S, s2, e.x0 - 14, e.y + 12, 60)]);
       [s1, s2].forEach(s => s && s.setFlipX(false));
-      if (E && E.globo && s1) E.globo(S, s1, i ? '¡La otra! ¡Ya!' : '¡Escalera! ¡A la una…!', 1500);
+      if (E && E.globo && s1) E.globo(S, s1, i ? '¡La otra! ¡Ya!' : '¡Escalera! ¡A la una…!', 1500, 50);
       await ponerEscalera(S, e, true);
     };
     a._ckEscaleras = [];
@@ -131,21 +134,22 @@
     E.correr(S, async () => {
       await E.camara(S, 470, 210, 900);
       const br = (a.actors || []).find(t => t.sprite && t.sprite.active && t.sprite.texture && t.sprite.texture.key === 'g_knight_idle');
-      if (br) await E.globo(S, br.sprite, '¡Están del otro lado! ¡Las escaleras! ¡Tiéndanlas sobre la grieta!', 2600);
+      if (br) await E.globo(S, br.sprite, '¡Están del otro lado! ¡Las escaleras! ¡Tiéndanlas sobre la grieta!', 2600, 50);
       await una(ESCALERAS[0], 0);
       await E.camara(S, 490, 330, 700);
       await una(ESCALERAS[1], 1);
       await E.esperar(500);
-      if (br) await E.globo(S, br.sprite, '¡Ahora podemos cruzar por tres lados! ¡Formen la línea!', 2400);
+      if (br) await E.globo(S, br.sprite, '¡Ahora podemos cruzar por tres lados! ¡Formen la línea!', 2400, 50);
       E.seguir(S);
     }).then(fin).catch(fin);
   };
 
   // ------------------------------------------------------------------ los dos frentes
-  const SEND_SOLD = [['templar', 395, 130], ['lancer', 400, 215], ['axeman', 410, 290], ['templar', 420, 350], ['lancer', 430, 440],
-    ['axeman', 380, 180], ['templar', 400, 400], ['lancer', 360, 250], ['archer', 300, 200], ['archer', 330, 400]];
-  const AF_SOLD = [['templar', 180, 230], ['lancer', 200, 260], ['axeman', 220, 200], ['templar', 240, 290], ['lancer', 160, 270],
-    ['axeman', 260, 240], ['archer', 120, 240], ['archer', 150, 200]];
+  // (v2, nota 49) los soldados de Bruno: lanceros (templar), jinetes (lancer) y arqueros; los hacheros son de los mercenarios
+  const SEND_SOLD = [['templar', 395, 130], ['lancer', 400, 215], ['templar', 410, 290], ['templar', 420, 350], ['lancer', 430, 440],
+    ['lancer', 380, 180], ['templar', 400, 400], ['lancer', 360, 250], ['archer', 300, 200], ['archer', 330, 400]];
+  const AF_SOLD = [['templar', 180, 230], ['lancer', 200, 260], ['templar', 220, 200], ['templar', 240, 290], ['lancer', 160, 270],
+    ['lancer', 260, 240], ['archer', 120, 240], ['archer', 150, 200]];
   BO.frentes([
     { id: SEND, soldados: SEND_SOLD, bruno: { x: 340, y: 270 },
       entran: [[930, 150], [925, 330], [700, 90], [620, 470], [940, 240], [760, 240], [650, 330]],

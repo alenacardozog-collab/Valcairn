@@ -7,6 +7,7 @@
    - Después, el héroe despierta en un cuarto de la Posada del Roble (Taberna del Roble, piso de los cuartos a la derecha):
      Doña Rosa, la posadera, golpea, entra y le cuenta que el Rey lo espera. Ella se queda en la posada para charlar.
    Borrar su línea de index.html lo saca (la partida empieza en la aldea, como antes). Usa ck_escenas.js. */
+/* (29/11) el reino es Valcairn (antes, "El Reino del Roble"); la aldea sigue siendo la Aldea del Roble. */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_ESCENA) return;
   const P = MainGameScene.prototype, E = window.CK_ESCENA;
@@ -17,8 +18,8 @@
 
   // ------------------------------------------------------------------ los pergaminos
   const PAGINAS = [
-    { t: 'El Reino del Roble',
-      p: ['Del otro lado de las sierras hay un reino chico, de caminos de tierra y pulperías, donde la gente se conoce por el nombre y el mate pasa de mano en mano.',
+    { t: 'Valcairn',
+      p: ['Del otro lado de las sierras está Valcairn, un reino chico, de caminos de tierra y pulperías, donde la gente se conoce por el nombre y el mate pasa de mano en mano.',
         'Lo gobierna el Rey Aldric desde un castillo sobre el río.'] },
     { t: 'La noche de las luces',
       p: ['Un otoño bajó del norte una niebla espesa, de esas que no levanta ni el viento.',

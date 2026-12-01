@@ -6,7 +6,11 @@
    entiende (desde que tocó el cristal rojo de Grushak), y a veces el héroe se queda pensando qué dijo.
    Al llegar al castillo (el patio, el salón o cualquier sala del castillo) se termina: "¡Padre!" y queda
    story.flags.escoltada = true. Si el héroe muere o sale al menú, al volver sigue la escolta.
-   Borrar la línea de index.html lo saca (la historia sigue igual, sin la princesa caminando al lado). */
+   Borrar la línea de index.html lo saca (la historia sigue igual, sin la princesa caminando al lado).
+   (29/11, v2, nota 8 de notas_para_corregir (10).json: "ajustá el tamaño de Elia a este mapa, se ve muy pequeña") Elia va al
+   tamaño del héroe en cada mapa (en el castillo el héroe es más grande).
+   (30/11, v3) Elia, contra una persona (no contra Urso) y, en los mapas del Taller, a la medida de la gente
+   (CK_ESCALA_MAPAS.aldeano): antes latía entre dos tamaños. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -21,13 +25,15 @@
   ];
   const HEROE = ['¿Qué dijo?', 'No entiendo ni una palabra…', '¿Eso es… élfico?', 'Desde lo del cristal habla raro.', 'Ya llegamos, princesa. Aguantá.'];
   const activa = S => { const s = S && S._gameMode === 'campaign' && S.story; return !!(s && fl(s).escolta && !fl(s).escoltada); };
+  const esc = S => { const k = S && S.player ? (window.CK_HUMANA ? CK_HUMANA(S) : Math.abs(S.player.scaleX)) / 1.2 : 1;   // (30/11, v3) contra una persona, no contra Urso
+    return 1.3 * Math.max(0.7, Math.min(2.2, k || 1)); };   // (v2)
   const quitar = S => { if (S._ckEsc) { try { S._ckEsc.sp.destroy(); } catch (e) {} S._ckEsc = null; } };
 
   const poner = S => {
     quitar(S);
     if (!activa(S) || !S.player || !S.textures.exists('npc8_villager')) return;
     const p = S.player, b = p.body, x = (b ? b.center.x : p.x) - 24, y = (b ? b.bottom : p.y) + 4;
-    const sp = S.add.sprite(x, y, 'npc8_villager').setOrigin(0.5, 1).setScale(1.3).setDepth(y);
+    const sp = S.add.sprite(x, y, 'npc8_villager').setOrigin(0.5, 1).setScale(esc(S)).setDepth(y);
     if (S.anims.exists('npc8_idle')) sp.play('npc8_idle');
     S._ckEsc = { sp, habla: S.time.now + R(4000, 7000), camina: false };
     S.updateObjective && S.updateObjective();
@@ -62,6 +68,7 @@
       if (!E) { if (activa(S) && S.player && !S._doorTransition && (S._ckEscN = (S._ckEscN || 0) + 1) % 60 === 0) poner(S); return r; }
       if (!activa(S) && !(S.story && fl(S.story).escoltada)) { quitar(S); return r; }
       const sp = E.sp; if (!sp.active || !S.player || !S.player.body) { S._ckEsc = null; return r; }
+      const ke = (window.CK_ESCALA_MAPAS && CK_ESCALA_MAPAS.aldeano ? CK_ESCALA_MAPAS.aldeano(S, sp) : null) || esc(S); if (Math.abs(sp.scaleX - ke) > 0.01) sp.setScale(ke);   // (v2; v3: en los mapas del Taller, la medida de la gente)
       const b = S.player.body, dt = Math.min(50, delta || 16) / 1000;
       // el lugar: un poco atrás del héroe (del lado contrario adonde mira)
       const atras = S.facingDirection === 'left' ? 1 : -1;

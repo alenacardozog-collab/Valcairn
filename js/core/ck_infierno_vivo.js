@@ -402,7 +402,7 @@
       }
       // humo de cada techo que arde y de los cráteres
       const I = S._c3Inf;
-      if (I) I.fuegos.forEach(s => { if (!s.active || !s.visible || s.scaleX < 0.2) return; s._humoT = (s._humoT || R(0, 300)) - dt; if (s._humoT <= 0) { s._humoT = R(240, 420); bocanada(S, V, s.x, s.y - s.displayHeight * 0.8, s.scaleX, true); } });
+      if (I) I.fuegos.forEach(s => { if (!s.active || !s.visible || s.scaleX < 0.2) return; s._humoT = (s._humoT || R(0, 300)) - dt; if (s._humoT <= 0) { s._humoT = R(240, 420); bocanada(S, V, s.x, s.y - s.displayHeight * (s._ck8 ? 1.25 : 0.8), s.scaleX, true); } });   // (25/11, v3, nota 31: con las llamas de pixelfx, el humo nace arriba de las puntas: si no, eran manchas negras adentro del fuego)
       // el fuego se propaga por cada techo (hasta 4 llamas por techo), cada vez más grande
       if (I && now > (V.proxProp || 0) && S.textures.exists(LLAMA())) {
         V.proxProp = now + R(700, 1300);

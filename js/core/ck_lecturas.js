@@ -13,6 +13,9 @@
    - Todo lo leído queda en el inventario (M → Inventario → "Notas y libros") para volver a leerlo.
    Se guarda en story.flags.lecturas (leídos), notas_cofre (qué nota salió de qué cofre) y libros_pos.
    Borrar su línea de index.html: las notas vuelven al cuadro de diálogo y los libros nuevos no aparecen. */
+/* (29/11) el reino es Valcairn, la princesa es Elia y los tres cristales son los de la historia (el verde, el rojo y la sangre real), sin el "de escarcha" ni las torres de hielo. */
+/* (29/11, v4, nota 8 de notas_para_corregir (9).json) los libros que se leen se levantan: al cerrar el lector el libro vuela al
+   héroe ("quedó en tu inventario") y ya no vuelve a aparecer en su lugar; se relee desde M → Inventario → "Notas y libros". */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -57,19 +60,19 @@
       '«Cosas que no le voy a contar a nadie: 1. Le tengo miedo a la oscuridad. 2. El escudo de mi viejo me queda grande. 3. Ninguna de las anteriores.»',
       '«Mañana, de nuevo adelante. Si voy adelante nadie me ve la cara.»'] },
     { id: 'nc_horos', t: 'Apuntes de Horos', de: 'Horos', l: [
-      '«El monolito no es una piedra: es una cerradura con tres guardas. Tres cristales la cierran: el verde, el de sangre y el de escarcha.»',
-      '«El verde lo tiene lo que mandó en la niebla. El de escarcha, más allá del paso del norte, donde la princesa sueña con torres. El de sangre… todavía no sé. Me da miedo saber.»'] },
+      '«El monolito no es una piedra: es una cerradura con tres guardas. Tres llaves la abren: el cristal verde, el rojo y una tercera que no es de piedra.»',
+      '«El verde lo tiene lo que mandó en la niebla. El rojo, los clanes del este, que lo cuidan sin saber qué cuidan. La tercera… todavía no sé. Me da miedo saber.»'] },
     { id: 'nc_mira', t: 'Una carta doblada en cuatro', de: 'Mira', l: [
       '«Papá: ya sé que me vas a retar. Fui hasta el campo del oeste a buscar a los de la aldea. No encontré a nadie, pero encontré huellas que van hacia Brumavieja y vuelven. Solas. Sin nadie que las haga.»',
       '«Le avisé al Capitán. Me dijo que me quede en casa. Me quedé en casa. Bueno, más o menos.»'] }
   ];
   // libros de los interiores
   const LIBROS = [
-    { id: 'lb_cronica', zona: 'ed_biblioteca.main', t: 'Crónica del Reino del Roble', autor: 'Maestre Eloy', color: '#7a2418', p: [
-      'Antes del Roble no había reino: había un bosque, un río y una piedra verde que los viejos no nombraban.',
+    { id: 'lb_cronica', zona: 'ed_biblioteca.main', t: 'Crónica de Valcairn', autor: 'Maestre Eloy', color: '#7a2418', p: [
+      'Antes de Valcairn no había reino: había un bosque, un río y una piedra verde que los viejos no nombraban.',
       'Cuentan que una noche la piedra se abrió como un ojo, y del otro lado salió el Abismo. No era fuego ni agua: era hambre.',
-      'Tres guerreros lo empujaron de vuelta y cerraron la piedra con tres cristales. Uno se quedó a cuidarla. Los otros dos se llevaron los cristales lejos, para que nadie pudiera juntarlos.',
-      'Sobre el lugar donde descansaron levantaron el castillo. Por eso el Roble mira al este: para no perder de vista la piedra.',
+      'Tres guerreros lo empujaron de vuelta y cerraron la piedra con dos cristales y con su propia sangre. El que se quedó a cuidarla fue el primer rey; los otros dos se llevaron los cristales lejos, para que nadie pudiera juntarlos.',
+      'Sobre el lugar donde descansaron levantaron el castillo. Por eso Valcairn mira al este: para no perder de vista la piedra.',
       'Nota al margen, letra de Eloy: «Varek me preguntó una vez dónde estaban los cristales. Le dije que era una leyenda. Ojalá le hubiera mentido mejor.»'] },
     { id: 'lb_nieblas', zona: 'ed_biblioteca.main', t: 'Tratado de las nieblas', autor: 'Maestre Eloy', color: '#2f4f7a', p: [
       'De las nieblas comunes no hay que temer nada. De la niebla que baja del norte en verano, sí.',
@@ -77,8 +80,8 @@
       'Quien la sigue camina dormido hasta un lugar donde la tierra está floja: un cementerio, una ruina, un pozo viejo. Ahí la niebla se queda con algo. A veces devuelve el resto.',
       'Remedios: atarse, cantar fuerte, la ruda macho colgada en la puerta. Y la luz: la niebla no entra donde arde un fuego que alguien cuida.'] },
     { id: 'lb_aldric', zona: 'ed_aposentos_del_rey.main', t: 'Diario del Rey', autor: 'Aldric', color: '#4a2a6a', p: [
-      'Lía volvió a soñar con las torres de hielo. Dice que alguien la llama desde arriba, con una voz que no es de hombre ni de mujer.',
-      'Bruno quiere mandar soldados al norte. No tengo soldados para mandar. Tengo una muralla vieja, un portón y una llave.',
+      'Elia volvió a soñar con la piedra del este. Dice que alguien la llama desde abajo, con una voz que no es de hombre ni de mujer.',
+      'Bruno quiere mandar soldados a los caminos. No tengo soldados para mandar. Gaspar dice que conoce caballeros que pelean por oro. Tengo una muralla vieja, un portón y una llave.',
       'Varek era el mejor alumno que tuvo Eloy. Yo mismo le di permiso para entrar en la biblioteca de noche. Si lo que temo es cierto, la niebla entró al reino por la puerta que le abrí yo.',
       'Hoy llegó un forastero. Tiene la mirada de los que no saben que van a ser importantes. Ojalá esté a la altura. Ojalá yo también.'] },
     { id: 'lb_gestas', zona: 'ed_salon_del_trono_3.main', t: 'Las gestas de los Tres', autor: 'cantado por los juglares', color: '#8a6a1a', p: [
@@ -101,7 +104,7 @@
       'Una llave de hierro negro abre lo que fue cerrado con hierro negro. Por eso el portón de la Frontera y la jaula de la fortaleza orca tienen la misma cerradura. Eso no lo sabe nadie. Bueno, ahora vos.'] },
     { id: 'lb_recetas', zona: 'ed_cocina_real.main', t: 'Recetario de la cocinera', autor: 'Doña Pepa', color: '#8a3a2a', p: [
       'Guiso de lentejas para la guardia: lentejas, chorizo, paciencia. Al Capitán Bruno, doble, que después no rinde.',
-      'Dulce de leche para la princesa Lía. Desde que sueña con torres no lo prueba. Le pongo canela igual, por si un día vuelve el hambre.',
+      'Dulce de leche para la princesa Elia. Desde que sueña con la piedra no lo prueba. Le pongo canela igual, por si un día vuelve el hambre.',
       'El joven Varek comía de noche, solo, en la punta de la mesa. Siempre pedía pan negro y nunca lo terminaba. Lo dejaba sobre los libros, «para que no se vuelen las hojas».'] },
     { id: 'lb_aldea', zona: 'village', t: 'Registro de la aldea', autor: 'el alcalde', color: '#5a4a2a', p: [
       'Vecinos de la Aldea del Roble: ciento doce. Ovejas: cuatrocientas, más o menos. Gatos: uno, Garufa, que no es de nadie y es de todos.',
@@ -117,7 +120,7 @@
       'Lo que dejó el muerto, guardalo. Lo que guardaba el muerto, también. Ninguna de las dos cosas es tuya.'] },
     codice: { id: 'lb_codice', t: 'Códice de las Brumas', autor: 'desconocido', color: '#3a2a5a', p: [
       'Las primeras páginas están en una lengua que nadie habla. Las letras se mueven cuando no las mirás.',
-      '«La piedra es una cerradura. La cerradura tiene tres guardas. El verde se gana con la muerte. El de escarcha se gana con el sueño. El de sangre se gana con la traición.»',
+      '«La piedra es una cerradura. La cerradura tiene tres guardas. El verde se gana con la muerte. El rojo se gana con la guerra. El de sangre se gana con la traición.»',
       'Una página arrancada. En la siguiente, con letra humana, temblorosa: «Ya tengo el verde. Lo tuve siempre: era yo. Que me sellen, si pueden. Las otras dos guardas ya están en camino.»',
       'La última página está en blanco. Si la mirás mucho rato, aparece tu nombre.'] }
   };
@@ -319,8 +322,10 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
   const ponerLibros = S => {
     quitarLibros(S);
     const s = st(S); if (!s || !S.player) return;
-    const zona = S.currentZoneKey(), aca = LIBROS.filter(b => b.zona === zona); if (!aca.length) return;
-    const f = fl(s), pos = (f.libros_pos = f.libros_pos || {}), lect = f.lecturas || {};
+    const zona = S.currentZoneKey(), f0 = fl(s), lect0 = f0.lecturas || {};
+    // (29/11, v4) los libros que ya leíste te los llevaste: quedan en el inventario, no en el lugar
+    const aca = LIBROS.filter(b => b.zona === zona && !lect0[b.id]); if (!aca.length) return;
+    const f = f0, pos = (f.libros_pos = f.libros_pos || {}), lect = lect0;
     const a = S.currentInterior ? S.currentInterior.area : { x: 0, y: 0 };
     aca.forEach((b, i) => {
       if (!pos[b.id]) {
@@ -349,6 +354,25 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
       S._ckLibros.push({ b, x, y, sp, brillo, ev });
     });
   };
+  // (29/11, v4, nota 8 del dueño: "las notas y libros que encontremos nos los podemos quedar en el inventario y volverlos a
+  // leer luego") al cerrar el lector, el libro que leíste se levanta del lugar y queda en el inventario (M → Inventario →
+  // "Notas y libros"), como las notas
+  const guardarLeidos = S => {
+    if (!S._ckLibros || !S._ckLibros.length || S.dialogOpen || S._overlay || S._ckEscena || !S.player) return;
+    const s = st(S); if (!s) return;
+    const lect = fl(s).lecturas || {};
+    S._ckLibros = S._ckLibros.filter(o => {
+      if (!lect[o.b.id]) return true;
+      if (o.ev) o.ev.remove();
+      if (o.brillo && o.brillo.active) o.brillo.destroy();
+      if (o.sp && o.sp.active) {
+        S.tweens.add({ targets: o.sp, x: S.player.x, y: S.player.y - 26, scale: 0.6, alpha: 0, angle: 0, duration: 420, ease: 'Quad.easeIn', onComplete: () => o.sp.destroy() });
+        S.createFloatingText(S.player.x, S.player.y - 58, '📖 «' + o.b.t + '» quedó en tu inventario (M)', 0xfde68a);
+        son('page_flip', 0.5, { rate: 1.2 });
+      }
+      return false;
+    });
+  };
   const libroCerca = S => {
     const b = S.player && S.player.body; if (!b) return null;
     return (S._ckLibros || []).find(o => Math.hypot(o.x - b.center.x, o.y - b.bottom) < 26) || null;
@@ -374,7 +398,7 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
       if (n && Rr && Rr.COFRES[n.zona] && (this._ckRomp || []).some(o => o.cofre && !o.abierto)) {
         [n.sp, n.brillo].forEach(o => o && o.active && o.destroy()); if (n.ev) n.ev.remove(); this._ckNota = null;
       }
-      revisarCofres(this); revisarHistoria(this);
+      revisarCofres(this); revisarHistoria(this); guardarLeidos(this);
       const o = !this.dialogOpen && !this._overlay && libroCerca(this), pr = document.getElementById('ck-prompt');
       if (o && pr) { pr.textContent = 'T · Leer «' + o.b.t + '»'; pr.classList.add('on'); this._ckLibroPrompt = true; }
       else if (this._ckLibroPrompt && pr) { this._ckLibroPrompt = false; if (/^T · Leer «/.test(pr.textContent)) pr.classList.remove('on'); }

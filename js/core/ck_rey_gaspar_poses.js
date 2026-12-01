@@ -11,7 +11,10 @@
    para arriba de espaldas; al pararse quedan mirando para donde iban (de frente si bajaban). El Rey parado (de costado)
    cada 10 a 18 s hace una de sus torpezas, si está a la vista y no hay un diálogo abierto.
    CK_REY_POSES.hacer(escena, sprite, 'torpe'|'rasca'|'bosteza'|'corona') la hace a pedido (para las escenas).
-   Borrar la línea de index.html lo saca. */
+   Borrar la línea de index.html lo saca.
+   (28/11, v2, visto en la pasada de los eventos de F4, "Después del FIN: el reino en paz") algún tween terminaba y le pedía
+   una animación a un dibujo que ya se había borrado (sin .anims): "Cannot read properties of undefined (reading 'play')".
+   Ahora a un dibujo borrado no se le hace nada. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof Phaser === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -50,6 +53,7 @@
   // haciendo una torpeza, no se corta
   const play0 = Phaser.GameObjects.Sprite.prototype.play;
   Phaser.GameObjects.Sprite.prototype.play = function (key, ignore) {
+    if (!this.anims) return this;                                   // (v2) ya se borró
     try {
       const k = typeof key === 'string' ? key : key && key.key, F = k && DE[k];
       if (F && !this._ckRpPropio) {

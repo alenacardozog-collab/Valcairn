@@ -20,7 +20,10 @@
    - AL MORIR: su último rugido, retumbe y, los pesados, el golpe del cuerpo al caer.
    Los que se oyen lejos suenan más bajos y del lado en que están.
    API: CK_SONIDOS_JEFES.tocar(clave, vol, {rate, pan, retraso}) y retumbe(vol, {dura, retraso}); log (lo último que sonó).
-   Borrar su línea de index.html (y la de _arte) deja los sonidos de antes. */
+   Borrar su línea de index.html (y la de _arte) deja los sonidos de antes.
+   (26/11, v2, tanda 15) Los jefes con voz propia (ck_sonidos_propios.js: Grushak, Gorvak, Kragmor, Ulrak, Varek, Malakar, los
+   seis del reino en llamas, el Gran Esqueleto) gritan con su voz al empezar la pelea y a la mitad de la vida, y al morir
+   suena su propia muerte en vez del rugido de su raza (el retumbe y el golpe del cuerpo quedan). */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof sfx === 'undefined') return;
   const P = MainGameScene.prototype, ARTE = window.CK_SONIDOS_JEFES_ARTE || {};
@@ -125,6 +128,9 @@
     gru: { orco: 'jf_gru_orco', bestia: 'jf_gru_bestia', demonio: 'jf_gru_demonio', muerto: 'jq_ck_f_huesos' },
     furia: { orco: 'jf_furia_orco', bestia: 'jf_furia_bestia', demonio: 'jf_furia_demonio', muerto: 'jf_furia_muerto' }
   };
+  // (v2) la voz propia del jefe (ck_sonidos_propios.js), si la tiene
+  const propio = (e, momento, vol, o) => { const SP = window.CK_SONIDOS_PROPIOS; try { return !!(SP && SP.jefe(e, momento, vol, o)); } catch (er) { return false; } };
+  const tienePropio = (e, momento) => { const SP = window.CK_SONIDOS_PROPIOS; try { return !!(SP && SP.tiene(e, momento)); } catch (er) { return false; } };
   const voz = (e, tipo, vol, o) => {
     const r = raza(e);
     if (tipo === 'gru' && /necro/.test(nombre(e))) return tocar('jf_magia', vol * 0.6, o);   // el Nigromante no gruñe: murmura sombra
@@ -288,7 +294,7 @@
         if (!e._ckJfInicio) {
           e._ckJfInicio = true;
           const t = Date.now(), L = lugar(this, e);
-          if (t - (M.tipoVisto[e.type] || 0) > 300000) { M.tipoVisto[e.type] = t; tocar('jf_inicio', 0.7, { rate: 1, gap: 2000 }); voz(e, 'furia', 0.6 * L.k, { pan: L.pan, retraso: 420 }); retumbe(0.4, { retraso: 60, dura: 0.9 }); }
+          if (t - (M.tipoVisto[e.type] || 0) > 300000) { M.tipoVisto[e.type] = t; tocar('jf_inicio', 0.7, { rate: 1, gap: 2000 }); if (!propio(e, 'inicio', 0.85 * L.k, { retraso: 420 })) voz(e, 'furia', 0.6 * L.k, { pan: L.pan, retraso: 420 }); retumbe(0.4, { retraso: 60, dura: 0.9 }); }
           else voz(e, 'gru', 0.55 * L.k, { pan: L.pan });
         }
         // los pesados: cada paso retumba (al ritmo de los pasos de ck_sonidos_fuertes.js si los tiene)
@@ -311,7 +317,7 @@
         if (!b._ckJfFuria && f <= 0.5 && f > 0) {
           b._ckJfFuria = true;
           const L = lugar(this, b);
-          voz(b, 'furia', 0.8 * L.k, { pan: L.pan, gap: 1000 }); retumbe(0.5 * L.k, { dura: 0.9, f0: 55, f1: 30 });
+          if (!propio(b, 'furia', 0.95 * L.k)) voz(b, 'furia', 0.8 * L.k, { pan: L.pan, gap: 1000 }); retumbe(0.5 * L.k, { dura: 0.9, f0: 55, f1: 30 });
           try { this.cameras.main.shake(320, 0.005); } catch (er) {}
         }
       });
@@ -332,7 +338,7 @@
       if (enemy && esJefe(enemy) && !enemy._ckJfMuerte) {
         enemy._ckJfMuerte = true;
         const L = lugar(this, enemy);
-        tocar('jf_muerte', 0.75 * L.k, { pan: L.pan, rate: pesado(enemy) ? 0.92 : 1, gap: 500 });
+        if (!tienePropio(enemy, 'muerte')) tocar('jf_muerte', 0.75 * L.k, { pan: L.pan, rate: pesado(enemy) ? 0.92 : 1, gap: 500 });
         retumbe(0.6 * L.k, { dura: 1.1, f0: 52, f1: 28, gap: 0 });
         if (pesado(enemy)) { capa('jf_cae', 0.6 * L.k, { pan: L.pan, retraso: 650, gap: 0 }); retumbe(0.45 * L.k, { retraso: 650, dura: 0.6, gap: 0 }); }
       }

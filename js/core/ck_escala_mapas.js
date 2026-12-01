@@ -20,7 +20,13 @@
    (10/11, v3, pedido: "ahora están súper gigantes, dejá los tamaños como estaban antes de cambiarlos"): APAGADO.
    Todos los personajes vuelven al tamaño que tenían antes del 10/11, en todos los mapas (AGRANDAR = false). Lo único que
    queda es el Rey un 20 % más chico (pedido aparte). Para volver a probar el agrandado: AGRANDAR = true.
-   CK_ESCALA_MAPAS.MAPA[id] cambia la escala de un mapa (1 = como antes). Borrar la línea de index.html lo saca. */
+   CK_ESCALA_MAPAS.MAPA[id] cambia la escala de un mapa (1 = como antes). Borrar la línea de index.html lo saca.
+   (25/11, v10, nota 5 del dueño en el Norte del Roble: "cuidado con el tamaño de los personajes"): la gente que se mece un
+   poco (Marta, Ciro y Doña Inés, que se balancean ±2°) quedaba chica, porque los girados se saltaban (eran los que duermen
+   acostados): ahora sólo se saltan los que están acostados de verdad (más de 20°).
+   (30/11, v11, notas 9 y 10 de notas_para_corregir (12).json) jugando con Urso la gente se medía contra el oso (un 38 %
+   más grande): ahora contra una persona (CK_HUMANA); las poses del Rey (de frente, de espaldas, sus torpezas) también
+   un 12 % más chicas; CK_ESCALA_MAPAS.aldeano(escena, dibujo) da la medida de un aldeano para las escenas. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -59,6 +65,12 @@
   const ACHICA = /^(jardin_real|salon_del_trono_3)$/;
   const RETOQUE = { salon_del_trono_3: { npc9_villager: 0.86, npc8_villager: 0.86 } };
   const RELACION = 0.94;                             // alto de un aldeano adulto / alto del héroe
+  // (30/11, v11, notas 9 y 10 de notas_para_corregir (12).json: "Elia está gigante, acomodá el tamaño relativo a cómo están los
+  // soldados"): Urso es un 38 % más grande que una persona (ck_heroe_oso.js, GRANDE); jugando con él, la gente se medía contra el
+  // oso y salía un 38 % más grande que los soldados. Ahora la medida es la de una persona: la escala del héroe sin lo del oso.
+  // CK_ESCALA_MAPAS.humana(S) da esa escala (la que tendría el caballero en este mapa) para las escenas que arman gente.
+  const OSO_K = S => (S && S.playerHero === 'bear' ? 1.38 : 1);
+  const humana = S => { const p = S && S.player; const e = p ? Math.abs(p.scaleX) || 1.2 : 1.2; return e / OSO_K(S); };
   const AGRANDAR = true;                             // (v4) prendido, pero sólo en los mapas de la tabla
   const factor = S => {
     if (!AGRANDAR) return 1;
@@ -119,7 +131,8 @@
   };
 
   // ------------------------------------------------------------------ NPC y todo personaje que aparezca en el mapa
-  const REY = /^(king_|ck_rey_sentado|ckc_rey)/, ACHICAR_REY = 0.88;   // (10/11) "reducile un 20 % el tamaño al Rey"; (14/11, v6) "el rey un 10 % más grande"
+  // (v11) también sus poses de frente, de espaldas y las torpezas (ck_rey_gaspar_poses.js): quedaban un 18 % más grandes
+  const REY = /^(king_|kingprueba|ck_rey_|ckc_rey)/, ACHICAR_REY = 0.88;   // (10/11) "reducile un 20 % el tamaño al Rey"; (14/11, v6) "el rey un 10 % más grande"
   // alto visible de la hoja (en px del dibujo), medido una vez por textura
   const ALTOS = {}, cv = document.createElement('canvas'), g2 = cv.getContext('2d', { willReadFrequently: true });
   const altoDe = (S, o) => {
@@ -135,6 +148,22 @@
     } catch (e) { ALTOS[k] = 0; }
     return ALTOS[k];
   };
+  // (v11) el mapa es de los del Taller (donde la gente se mide contra el héroe) y la escala que le toca a un aldeano de hoja
+  // chica (32 px): las escenas que arman a Elia o a un vecino la piden acá, así no la pisan cada cuadro con otra medida
+  // (antes la escolta de Elia y alguna escena le ponían 1,3 × la del héroe y esta pasada la volvía a agrandar: latía)
+  const taller = S => {
+    const c = S && S.currentInterior, kd = c && c.building && c.building.kind, f0 = factor(S);
+    return !!(kd && (kd.indexOf('ed_') === 0 || (kd === 'castle' && f0 !== 1)));
+  };
+  const aldeano = (S, o) => {
+    try {
+      if (!o || !o.texture || !o.frame || !PERSONA.test(o.texture.key) || o.frame.cutWidth > 64 || !taller(S)) return null;
+      const p0 = S.player; if (!p0 || !p0.texture) return null;
+      const h0 = altoDe(S, p0), h = altoDe(S, o); if (!h0 || !h) return null;
+      const kd = S.currentInterior.building.kind, mid = kd.indexOf('ed_') === 0 ? kd.slice(3) : '';
+      return h0 * Math.abs(p0.scaleY) / OSO_K(S) * RELACION / h * ((RETOQUE[mid] || {})[o.texture.key] || 1);
+    } catch (e) { return null; }
+  };
   const pasada = S => {
     const f0 = factor(S);
     const L = S.children && S.children.list; if (!L) return;
@@ -143,7 +172,7 @@
     // el alto del héroe se mide una vez por escala (las hojas de caminar y de quieto miden distinto: así la gente no late)
     const p0 = S.player, e0 = p0 ? Math.abs(p0.scaleY) : 0;
     if (taller && p0 && p0.texture && (!S._ckHeroeAlto || S._ckHeroeAlto.e !== e0 || S._ckHeroeAlto.h !== S.playerHero)) {
-      const h0 = altoDe(S, p0); if (h0) S._ckHeroeAlto = { e: e0, h: S.playerHero, v: h0 * e0 };
+      const h0 = altoDe(S, p0); if (h0) S._ckHeroeAlto = { e: e0, h: S.playerHero, v: h0 * e0 / OSO_K(S) };   // (v11) Urso cuenta como una persona
     }
     const hp = taller && S._ckHeroeAlto && S._ckHeroeAlto.e === e0 ? S._ckHeroeAlto.v : 0;
     for (let i = 0; i < L.length; i++) {
@@ -174,7 +203,7 @@
           }
           continue;
         }
-        if (!hp || o.angle) continue;                 // los que duermen acostados (girados) quedan del tamaño de su cama
+        if (!hp || Math.abs(o.angle || 0) > 20) continue;   // los que duermen acostados (girados) quedan del tamaño de su cama (v10: no los que se mecen)
         const h = altoDe(S, o); if (!h) continue;
         const obj = Math.round(hp * RELACION * 10) / 10;
         const nuestra = o._ckAld !== undefined && Math.abs(o.scaleX - o._ckEscVal) < 0.001;
@@ -188,7 +217,7 @@
       // (v6) donde la gente se achica, los NPC de cuadro grande dibujados a escala de adentro (el cura del jardín, 1,75) van a
       // la escala del héroe
       if (achica && k && !o.def && CUADRO[o.frame.cutWidth] && o.scaleX >= 1.5 && p0 && !(S.enemies && S.enemies.contains(o))) {
-        const e = Math.abs(p0.scaleX); o.setScale(o.scaleX < 0 ? -e : e, e); o._ckEscF = f; o._ckEscVal = o.scaleX; continue;
+        const e = humana(S); o.setScale(o.scaleX < 0 ? -e : e, e); o._ckEscF = f; o._ckEscVal = o.scaleX; continue;   // (v11) a la de una persona
       }
       if (f === 1) continue;
       if (!k || NO.test(k) || !CUADRO[o.frame.cutWidth] || o.frame.cutWidth !== o.frame.cutHeight) continue;
@@ -207,5 +236,7 @@
     try { if (!this._ckEscProx || t > this._ckEscProx) { this._ckEscProx = t + 150; pasada(this); } } catch (e) {}
     return r;
   };
-  window.CK_ESCALA_MAPAS = { ESCALA, MAPA, factor, CASTILLO, INTERIOR, ALDEANO, AGRANDAR, RELACION };
+  window.CK_ESCALA_MAPAS = { ESCALA, MAPA, factor, CASTILLO, INTERIOR, ALDEANO, AGRANDAR, RELACION, humana, OSO_K, taller, aldeano };
+  /** (v11) La escala de una persona en el mapa actual (la del héroe, sin lo que Urso tiene de más). */
+  window.CK_HUMANA = humana;
 })();

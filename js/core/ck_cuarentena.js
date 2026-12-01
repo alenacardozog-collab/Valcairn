@@ -17,7 +17,10 @@
   const st = S => (S && S._gameMode === 'campaign' && S.story) || null;
   const paso = s => (s && s.flags && s.flags.c2) || 0;
   // (14/11, nota 71 del dueño: "esta puerta es corrediza y la abren los humanos") en la práctica con todo abierto, también se abre
-  const abierto = s => !!s && (paso(s) >= 3 || !!(s.flags && s.flags.grushak) || !!(window.CK_LIBRE && CK_LIBRE()));
+  // (24/11, v5, nota 9 del dueño: "en esta parte del juego estas puertas no se podrían abrir porque no hay nadie que las abra y no
+  // tendremos acceso a esta parte de los orcos") desde la expulsión (Capítulo 3) el portón queda cerrado (también en la práctica)
+  const trancado = s => !!s && !!s.flags && (s.flags.c3 || 0) >= 1;
+  const abierto = s => !!s && !trancado(s) && (paso(s) >= 3 || !!(s.flags && s.flags.grushak) || !!(window.CK_LIBRE && CK_LIBRE()));
   const S0 = () => window.activeGameScene || null;
   const HUECO = { x: 1048, y: 400, w: 36, h: 54 };            // el camino entre las dos hojas
   const GUARDIAS = [['g_templar', 1028, 412, true], ['g_archer', 1030, 466, true]];   // (10/11) soldados leales
@@ -117,7 +120,8 @@
             (!this._ckCuarAviso || this.time.now - this._ckCuarAviso > 3000)) {
           this._ckCuarAviso = this.time.now;
           const cabo = (this._ckCuar || []).find(o => o && o.texture && o.texture.key === 'g_templar_idle');
-          const t = '¡Alto! Sin orden del Rey nadie cruza la cuarentena.';
+          const cayeron = trancado(s) && ((s.flags.c3 || 0) >= 3 || !!s.flags.c3_este);
+          const t = cayeron ? 'El portón está trancado. Ya no queda nadie que lo corra.' : trancado(s) ? '¡Alto! Con el castillo en manos de Gaspar, este portón no se abre para nadie.' : '¡Alto! Sin orden del Rey nadie cruza la cuarentena.';
           if (cabo && E && E.globo) E.globo(this, cabo, t, 2400); else this.createFloatingText(this.player.x, this.player.y - 46, t, 0xfca5a5);
         }
       }

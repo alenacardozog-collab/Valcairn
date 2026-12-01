@@ -22,7 +22,15 @@
    - Al volver al cruce, los tres se acercan ("¿Encontró algo, forastero?"…), Doña Inés: "Viniste. Sabíamos que ibas a
      volver…", y los tres se TRANSFORMAN en esqueletos; de la tierra suben seis más. La gente que haya corre a esconderse.
    - Al limpiarla: bruma_noche (como antes: Aby interrumpe al volver a la aldea), monedas y experiencia. Tobías, en
-     Brumavieja, habla de "los del Norte del Roble". */
+     Brumavieja, habla de "los del Norte del Roble".
+   v3 (29/11, nota 5 de notas_para_corregir (9).json: "la emboscada viene antes de que nos adentremos al bosque, están
+   invertidos los eventos: cuando venimos acá y exploramos están los aldeanos pero raros, y dicen cosas raras; cuando tenemos
+   la llave y volvemos es que sucede la emboscada, y luego nos adentramos"), en las partidas nuevas:
+   - Marta, Ciro y Doña Inés están en el cruce desde la primera vez que se llega al Norte del Roble (paso 2 en adelante),
+     antes de tener la llave del Rey: hablan raro, como siempre.
+   - Con la llave (y si alguna vez les hablaste), al volver al cruce se acercan y es la emboscada; ya no hace falta entrar a
+     las casas. Si nunca les hablaste, la emboscada salta cuando les hablás.
+   - El portón al Bosque recién se abre después de la emboscada (ck_norte_roble.js v3). */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof STORY_NPCS === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -50,9 +58,13 @@
   ];
   const NOCHE = { x: 772, y: 480 };   // (v1: junto al pozo de Brumavieja; v2: el medio del cruce)
   const abierto = s => (window.CK_NORTE_ROBLE ? CK_NORTE_ROBLE.abierto(s) : s.step >= 4);
-  const diaActivo = s => !!(s && abierto(s) && s.step >= 3 && s.step <= 7 && !fl(s).bruma_noche && !fl(s).c2);
+  // (29/11, v3) en las partidas nuevas los vecinos ya están en el cruce desde la primera visita (antes de la llave del Rey);
+  // la emboscada es al volver con la llave (y después de haberles hablado alguna vez)
+  const nueva = s => !!(s && s.flags && s.flags.v2);
+  const diaActivo = s => !!(s && (nueva(s) ? s.step >= 2 : abierto(s) && s.step >= 3) && s.step <= 7 && !fl(s).bruma_noche && !fl(s).c2);
   const hablo = s => Object.keys(fl(s).bruma_vecinos || {}).length > 0;
-  const lista = s => diaActivo(s) && hablo(s) && !!fl(s).norte_inv;
+  const conLlave = s => !!(fl(s).rey_norte || fl(s).h || s.step >= 4);
+  const lista = s => diaActivo(s) && hablo(s) && (nueva(s) ? conLlave(s) : !!fl(s).norte_inv);
 
   // ------------------------------------------------------------------ quién se puede hablar
   ZONAS.forEach(Zn => VECINOS.forEach((v, i) => STORY_NPCS.push({
@@ -161,7 +173,7 @@
       await e.camara(S, p.x - S.currentInterior.area.x, p.y - S.currentInterior.area.y - 10, 700, { mundo: false });
       const va = vec.map((o, i) => e.caminar(S, o, p.x + lados[i][0], p.y + lados[i][1], 34, { mundo: true }));
       await e.globo(S, vec[0], '¿Encontró algo, forastero?', 1700);
-      await e.globo(S, vec[1], 'No tendría que haber entrado ahí…', 1700);
+      await e.globo(S, vec[1], nueva(s) && !fl(s).norte_inv ? 'Volvió… con la llave del Rey. Qué bien.' : 'No tendría que haber entrado ahí…', 1700);
       await Promise.all(va);
       vec.forEach(o => o.setFlipX(o.x > p.x));
       son('ck_fantasma_susurro', 0.7);

@@ -135,17 +135,46 @@
     };
   };
 
-  // ------------------------------------------------------------------ polvo cuando cae un enemigo vencido
+  // ------------------------------------------------------------------ polvo (o sangre) cuando cae un enemigo vencido
+  // (24/11, v5, nota 4 del dueño: "las animaciones de muerte cambialas: que no salga ese polvo al caer; algunos sí, pero a otros
+  // que les salga sangre y se esparza; variá las animaciones de muerte"): los huesos, limos y espectros siguen con polvo; al
+  // resto le toca al azar polvo, sangre (el chorro de pixelfx y un charco que se esparce en el piso y se seca) o las dos cosas;
+  // a los demonios, una sangre negra
   const VUELAN = /bat|murcielago|coagulo|demonio_fuego|demonio_ojo|_j_ojo|fantasma/;
+  const SIN_SANGRE = /skeleton|esqueleto|bone|hueso|slime|limo|golem|espectro|aranita|necromancer|nigro/;
+  const charco = (S, x, y, k, color) => {
+    const g = S.add.graphics().setDepth(7.55);
+    const gotas = [[0, 0, 9, 3.6]].concat(Array.from({ length: 5 }, () => [R(-11, 11) * k, R(-3, 4) * k, R(2, 4.5), R(1, 2)]));
+    const o = { t: 0 };
+    const pintar = () => {
+      g.clear();
+      gotas.forEach(([dx, dy, rx, ry], i) => {
+        const s = i ? Math.min(1, o.t * 1.6) : o.t;
+        g.fillStyle(color, 0.82); g.fillEllipse(x + dx * (0.4 + 0.6 * o.t), y + dy, rx * 2 * k * s, ry * 2 * k * s);
+      });
+      g.fillStyle(0xffffff, 0.12 * o.t); g.fillEllipse(x - 2 * k, y - 1, 4 * k * o.t, 1.4 * k * o.t);
+    };
+    S.tweens.add({ targets: o, t: 1, duration: 1400, ease: 'Cubic.easeOut', onUpdate: pintar });
+    S.tweens.add({ targets: g, alpha: 0, delay: R(9000, 13000), duration: 2500, onComplete: () => g.destroy() });
+    return g;
+  };
   if (USA.pfx_polvo) {
     const d0 = P.onEnemyDefeated;
     P.onEnemyDefeated = function (enemy) {
       const r = d0 ? d0.apply(this, arguments) : undefined;
       try {
-        const S = this, VX = window.CK_VFX;
-        if (VX && enemy && !VUELAN.test(enemy.type || '')) {
+        const S = this, VX = window.CK_VFX, t = (enemy && enemy.type) || '';
+        if (VX && enemy && !VUELAN.test(t)) {
           const f = VX.pie(enemy), k = Math.min(1.8, Math.max(0.8, (enemy.displayHeight || 60) / 70));
-          S.time.delayedCall(380, () => VX.fx(S, 'pfx_polvo', f.x, f.y + 2, { escala: k, prof: Math.round(f.y) + 2 }));
+          const demonio = /^demonio_/.test(t), q = Math.random();
+          const modo = SIN_SANGRE.test(t) ? 'polvo' : q < 0.42 ? 'sangre' : q < 0.7 ? 'polvo' : 'ambos';
+          S.time.delayedCall(380, () => {
+            if (modo !== 'sangre') VX.fx(S, 'pfx_polvo', f.x, f.y + 2, { escala: k * (modo === 'ambos' ? 0.8 : 1), prof: Math.round(f.y) + 2 });
+            if (modo !== 'polvo') {
+              VX.fx(S, 'sangre', f.x, f.y - 8 * k, { escala: k * 0.9, prof: Math.round(f.y) + 3, tinte: demonio ? 0x5a1414 : undefined });
+              S.time.delayedCall(160, () => charco(S, f.x, f.y + 1, k, demonio ? 0x2a0606 : 0x6e0c0c));
+            }
+          });
         }
       } catch (e) {}
       return r;
@@ -154,19 +183,15 @@
 
   // ------------------------------------------------------------------ ambiente de cada mapa
   // rayos de sol: [fuerza]; sólo de día
-  const RAYOS = {
-    'ed_camino_al_castillo.main': 0.45, 'ed_bosque_de_la_frontera.main': 0.45, 'ed_norte_del_roble.main': 0.38,
-    'ed_claro_de_las_bestias.main': 0.42, 'ed_jardin_real.main': 0.35, 'castle.garden': 0.35, 'village': 0.24,
-    'ed_san_roque.main': 0.24, 'ed_campos_del_roble.main': 0.18,
-    'ed_capilla_san_roque.main': 0.4, 'ed_capilla_brumavieja.main': 0.22, 'ed_biblioteca.main': 0.3, 'castle.library': 0.3
-  };
+  // (25/11, v6, nota 4 del dueño en el Norte del Roble: "quitá los efectos de destellos de luz de los mapas, por ahora no los
+  // usaremos"): sin rayos de sol en ningún mapa. Antes: Camino 0,45, Bosque de la Frontera 0,45, Norte del Roble 0,38, Claro
+  // 0,42, Jardín Real 0,35, aldea 0,24, San Roque 0,24, Campos 0,18, capillas 0,4 y 0,22, biblioteca 0,3.
+  const RAYOS = {};
   // fuegos fatuos: [cuántos, a toda hora]
-  const FATUOS = {
-    'ed_cementerio_real.main': [5], 'ed_bosque_embrujado.main': [6], 'ed_norte_del_roble.main': [3], 'ed_aldea_en_ruinas.main': [3],
-    'ruins.village': [3], 'ed_capilla_brumavieja.main': [2], 'ed_casa_peste.main': [2],
-    'ed_cueva_galerias.main': [3, 1], 'ed_cueva_grutas.main': [3, 1]
-    // (23/11, nota 27 del dueño en La Fosa: "quita los fuegos fatuos de esta dungeon"): la Fosa ya no tiene
-  };
+  // (24/11, v4, nota 42 del dueño en Las Galerías: "quitá los fuegos fatuos del juego"): ya no hay en ningún lugar. Antes:
+  // cementerio 5, bosque embrujado 6, norte del roble 3, aldea en ruinas 3, capilla 2, casa de la peste 2, galerías y grutas 3.
+  // (23/11, nota 27 del dueño en La Fosa: "quita los fuegos fatuos de esta dungeon"): la Fosa ya no tenía
+  const FATUOS = {};
   const zona = S => { try { return (S.currentZoneKey && S.currentZoneKey()) || ''; } catch (e) { return ''; } };
   const noche = S => { try { return !!(S.isNight && S.isNight()); } catch (e) { return false; } };
   const limpiar = S => { (S._pfxAmb || []).forEach(o => { try { S.tweens.killTweensOf(o); o.destroy(); } catch (e) {} }); S._pfxAmb = []; S._pfxFatuos = []; };

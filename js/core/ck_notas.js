@@ -2,12 +2,13 @@
 /* Notas escondidas (10/11, pedido del dueño: "añade por el mapa easter eggs, cosas o notas que nos podamos encontrar y nos
    den pistas de la historia del juego o sus personajes y zonas").
    - Una nota (un papelito en el piso que brilla de vez en cuando) en cada uno de 14 lugares. Se lee con T.
-   - Cuentan cosas de Varek y el Códice, el monolito, la llave de la Frontera, los héroes, Grushak, las Torres de Escarcha
+   - Cuentan cosas de Varek y el Códice, el monolito, la llave de la Frontera, los héroes, Grushak, el monolito
      y algo más oscuro para el final (el Abismo).
    - El lugar de cada nota se elige solo la primera vez que entrás a ese mapa: un rincón al que se llega caminando, lejos
      de la entrada y de los cofres. Queda guardado en la partida (story.flags.notas_pos) y las leídas en story.flags.notas.
    - El diario (tecla del diario) dice "Notas encontradas: N de 14".
    Borrar su línea de index.html las saca. */
+/* (29/11) la carta de la Reina habla de Elia y de la piedra del este (antes, Lía y las torres de hielo). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype, E = window.CK_ESCENA;
@@ -20,7 +21,7 @@
     'castle.courtyard': { t: 'Orden de la guardia', l: ['«Ningún soldado cruza el portón de la Frontera sin la llave de hierro negro.»', '«La llave queda en la sala del Rey. Que nadie la toque.» — Capitán Bruno', 'Debajo, con otra letra: «¿Y si ya no está?»'] },
     'castle.training': { t: 'Lista de forasteros', l: ['«Lancent: caballero sin tierras. Pide pelear adelante. Ojo, se cree invencible.»', '«Aby: de Brumavieja. No habla de su familia. Pelea como si quisiera que le duela.»', '«Horos: mago. Edad: no la dice. Dice que esta niebla ya la vio, hace cien años.»'] },
     'ed_biblioteca.main': { t: 'Ficha de préstamo', l: ['«Códice de las Brumas. Retirado por: V. Fecha de devolución: —»', 'En el margen, con letra temblorosa: «No es un libro. Es una puerta con tapas.»'] },
-    'ed_aposentos_del_rey.main': { t: 'Una carta de la Reina', l: ['«Aldric: Lía volvió a soñar con torres de hielo, más allá del paso del norte. Dice que alguien la llama desde arriba.»', '«No me gusta. Esos sueños los tenía mi abuela antes del Invierno Largo.» — Elara'] },
+    'ed_aposentos_del_rey.main': { t: 'Una carta de la Reina', l: ['«Aldric: Elia volvió a soñar con la piedra del este. Dice que alguien la llama desde abajo.»', '«No me gusta. Esos sueños los tenía mi abuela antes del Invierno Largo.» — Elara'] },
     'ruins.village': { t: 'Páginas del diario de Varek', l: ['«El Códice me habla de noche. Dice que lo que duerme bajo el monolito del este tiene hambre, y que puede darme lo que el viejo Eloy nunca quiso enseñarme.»', '«Me hace falta la llave de hierro negro. El Rey la guarda como si fuera una muela.»'] },
     'ed_bosque_de_la_frontera.main': { t: 'Un mapa manchado de sangre', l: ['Un mapa del bosque con el monolito marcado en rojo. Alguien escribió encima, apretando la pluma:', '«No es una piedra. Es una cerradura. Y del otro lado hay algo empujando.»'] },
     'ed_tierras_orcas.main': { t: 'Una tablilla orca', l: ['Marcas talladas en un hueso. Algunas se entienden:', '«Grushak no manda. Grushak escucha a la voz verde. La voz verde quiere el castillo de los hombres.»'] },

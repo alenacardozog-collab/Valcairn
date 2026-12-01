@@ -9,6 +9,7 @@
    - Bosque de la Frontera, apenas se entra: soldados del reino caídos, sangre, escudos tirados y barricadas rotas.
      Se miran con T.
    Para todas las partidas. Borrar su línea de index.html lo saca (el paso queda abierto como antes). */
+/* (29/11) los soldados son de Valcairn. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof STORY_NPCS === 'undefined') return;
   const P = MainGameScene.prototype, E = window.CK_ESCENA;
@@ -116,7 +117,7 @@
   const CAIDOS = [
     // [hoja, x, y, mirando a la izquierda, qué dice con T]
     // (10/11) en el bosque grande, del otro lado de la cuarentena: los que cayeron antes de que se levantara la empalizada
-    ['g_templar', 1150, 378, false, 'Un soldado del Roble. Todavía aprieta el escudo.'],
+    ['g_templar', 1150, 378, false, 'Un soldado de Valcairn. Todavía aprieta el escudo.'],
     ['g_templar', 1214, 520, true, 'Un lancero. La lanza está partida en dos, como mordida.'],
     ['g_archer', 1290, 470, false, 'Un arquero con la aljaba vacía. Disparó hasta la última flecha.'],
     ['g_templar', 1170, 600, true, 'Un recluta. Lleva una carta en el cinto: «Para mi madre, en el Roble».']

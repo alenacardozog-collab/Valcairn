@@ -57,8 +57,26 @@
      héroe, aunque estuviera junto a la empalizada); en el bosque, en el Capítulo 3, no aparece nada más (ni bestias ni orcos).
    - Desde el despertar el claro queda rojo y en caos para siempre (las carpas y la cabaña arden, el haz del monolito,
      brasas y meteoritos), también en la pelea.
+   (24/11, v10, notas del dueño del 24/11, tanda 12a: 11, 12, 13, 15 y 49 de notas_para_corregir (7).json)
+   - En el campamento y en el Camino ya no hay hacheros entre los soldados de Bruno (son de los mercenarios): lanceros,
+     arqueros y jinetes. La soga de Bruno va a su cintura. Cuando el Rey empuja a Elia la cámara va al portal. La carga de
+     las tres piedras se ve en el medio de las runas del monolito.
+   (24/11, v11, tanda 12b: notas 1, 6, 19, 20 y 21 de notas_para_corregir (7).json)
+   - San Roque tiene 40 vecinos: hay que salvar 15 y se pierde recién cuando ya no se puede (26 muertos).
+   - Si se pierde un lugar, se vuelve a entrar por donde se había entrado (el lugar empieza de nuevo desde ahí).
+   - La expulsión: las dos piedras salen del héroe y entran en el Rey antes de que lleguen los caballeros negros; el Rey habla
+     más y lo desprecia; los cuatro caballeros se paran a los costados de la alfombra, en su lugar fijo.
+   (25/11, v12, nota 32 del dueño en la Aldea: "haz más elaborado el cartel de la misión de aldeanos salvados y aldeanos
+   perdidos"): el cartel de arriba es un panel: el lugar con su fuego, los demonios que quedan, la fila de vecinos a salvo
+   (verdes, se encienden de a uno con un destello) y la de perdidos (cruces rojas, que tiemblan y avisan cuando ya quedan
+   pocas), y las cuatro marcas del reino (los lugares limpios).
    Va después de ck_capitulo2.js, ck_coliseo_historia.js, ck_consejero.js, ck_monolito.js, ck_fuegos_vivos.js v3 y
-   ck_ambiente_mapas.js v2. Borrar su línea de index.html lo saca (el Capítulo 2 vuelve a cerrar como antes). */
+   ck_ambiente_mapas.js v2. Borrar su línea de index.html lo saca (el Capítulo 2 vuelve a cerrar como antes). (29/11, v14, pedido del dueño: "no seas tan obvio colocando lo que hay que hacer… el capitán Bruno casi nos dice la consigna,
+   más bien debería sugerir"): Bruno ya no explica la regla del reino en llamas (echar a los demonios, que la gente llegue a
+   las casas, cuántos se pueden perder): sugiere ("tenemos que salvar a todos los que podamos") y el objetivo lo dice. */
+/* (29/11) el héroe y los soldados son de Valcairn (ck_escenas_vida.js v3 reconoce la línea nueva del Rey). */
+/* (30/11, v15, nota 29 de notas_para_corregir (11).json) en la expulsión, la cámara sigue a cada cristal desde el héroe hasta la
+   cabeza del Rey (da una vuelta arriba y entra) y después vuelve al héroe. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof INTERIOR_LAYOUTS === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -81,7 +99,7 @@
   // (v8) Bruno espera en el camino (nota 17); el fogón de sus hombres, donde llegan los caballeros negros (nota 16); dónde
   // quedan atados el héroe y Bruno (nota 12) y dónde se queda el Rey mirando (nota 13)
   const CAMPO = { bruno: { x: 750, y: 378 }, curandera: { x: 524, y: 352 }, heridos: [[404, 362], [458, 376], [552, 330]],
-    fogon: { x: 430, y: 392 }, unidades: [['templar', 378, 410], ['lancer', 452, 420], ['axeman', 506, 398], ['archer', 548, 376], ['templar', 476, 356]],
+    fogon: { x: 430, y: 392 }, unidades: [['templar', 378, 410], ['lancer', 452, 420], ['templar', 506, 398], ['archer', 548, 376], ['templar', 476, 356]],   // (v10, nota 11: el hachero es de los mercenarios, no de Bruno)
     mercs: [[300, 470], [350, 500], [430, 510], [520, 500], [580, 470], [250, 440]], sur: { x: 610, y: 400 },
     cautivos: { heroe: { x: 306, y: 398 }, bruno: { x: 336, y: 400 }, guardias: [[282, 404], [362, 404]] }, rey: { x: 298, y: 356 },
     escondite: { x: 330, y: 262 }, brunoEsc: { x: 358, y: 270 },
@@ -233,23 +251,53 @@
       const g = S._ckGasparSp;
       if (g && g.active) { g._ckAnim = 'ck_gaspar'; await e.caminar(S, g, hx + 36, hy - 4, 44); g.setFlipX(true); }
       await e.dialogo(S, 'Sir Gaspar', ['Las piedras, elegido. La verde del Nigromante y la roja del Caudillo.', 'Su Majestad las va a guardar. Son asuntos del reino.'], 'ck_gaspar_idle');
-      // (23/11, nota 20 del dueño: "aca los npc q nos corren se paran hasta este lado"): los cuatro se paran a los costados
-      // de la alfombra, dos de cada lado, a la altura del héroe (antes lo rodeaban encima de la alfombra)
-      const ALF = [208, 284], pos = [[ALF[0], hy + 14], [ALF[1], hy + 18], [ALF[0], hy + 42], [ALF[1], hy + 46]];
+      // (v11, nota 21: "acá vemos la animación de los cristales salir y entrar en el sprite del Rey antes de que lleguen los
+      // otros soldados negros") las dos piedras salen del héroe, flotan hasta el Rey y se le meten adentro
+      const rey = S.children.list.find(o => o && o.active && o.visible && o.texture && /^king/.test(o.texture.key) && o.type === 'Sprite') ||
+        S.children.list.find(o => o && o.active && o.visible && o.texture && /^king/.test(o.texture.key));
+      texturas(S);
+      const f = fl(S.story), cr = f.cristales || (f.cristales = {});
+      for (const [color, txt, tin] of [['verde', '− CRISTAL VERDE', 0x86efac], ['rojo', '− CRISTAL ROJO', 0xfca5a5]]) {
+        const k = 'ckc3_cristal_' + color;
+        S.createFloatingText(S.player.x, S.player.y - 52, txt, tin);
+        if (!S.textures.exists(k)) { await e.esperar(600); continue; }
+        const c = S.add.image(S.player.x, S.player.y - 34, k).setScale(0.2).setDepth(27540); obj(S).push(c);
+        sonar('heal', 0.4, { rate: color === 'verde' ? 0.8 : 0.6 });
+        await new Promise(r => S.tweens.add({ targets: c, y: c.y - 22, scale: 1.4, duration: 520, ease: 'Back.easeOut', onComplete: r }));
+        const tx = rey ? rey.x : S.player.x, ty = rey ? rey.y - (rey.displayHeight || 60) * 0.25 : S.player.y - 120;
+        // (30/11, v15, nota 29 de notas_para_corregir (11).json: "cuando nos quita los diamantes la cámara sigue la animación de los
+        // diamantes sobre la cabeza del Rey") la cámara va con cada cristal hasta el Rey y se queda ahí mientras entra
+        const cam = S.cameras.main; cam.stopFollow();
+        const sigueC = () => { if (c.active) cam.centerOn(c.x, c.y + 24); };
+        await new Promise(r => S.tweens.add({ targets: c, x: tx, y: ty, duration: 1300, ease: 'Sine.easeInOut', onUpdate: sigueC, onComplete: r }));
+        // da una vuelta sobre la cabeza del Rey antes de entrar
+        await new Promise(r => { const k = { t: 0 }; S.tweens.add({ targets: k, t: 1, duration: 700, ease: 'Sine.easeInOut', onUpdate: () => { c.setPosition(tx + Math.cos(k.t * Math.PI * 2) * 12, ty - 14 + Math.sin(k.t * Math.PI * 2) * 5); }, onComplete: r }); });
+        await new Promise(r => S.tweens.add({ targets: c, x: tx, y: ty + 4, duration: 260, ease: 'Quad.easeIn', onComplete: r }));
+        sonar('book_clasp', 0.45);
+        if (rey) { rey.setTint(color === 'verde' ? 0xb8ffc8 : 0xffb8a8); S.time.delayedCall(240, () => rey.active && rey.clearTint()); }
+        await new Promise(r => S.tweens.add({ targets: c, scale: 0.1, alpha: 0, duration: 380, ease: 'Quad.easeIn', onComplete: r }));
+        c.destroy();
+        await e.esperar(250);
+      }
+      await e.camara(S, hx, hy - 30, 700);
+      cr.entregados = true; f.expulsado = true; S.saveStory();
+      // (v11, nota 19: "la conversa con el Rey es más larga y nos menosprecia y luego nos expulsa")
+      await e.dialogo(S, 'Rey Aldric', ['Mírenlo. El "héroe" de Valcairn.', 'Un soldadito que juega a las espadas con esqueletos y orcos, y vuelve esperando una medalla.',
+        '¿De verdad creíste que esto era para vos? Las piedras siempre fueron mías. Vos sólo fuiste… el mandadero.',
+        'Un perro bien entrenado: le tirás un palo, va, lo trae y mueve la cola.'], 'king_idle');
+      await e.globo(S, S.player, '¿Mandadero? Arriesgué el pellejo por este reino.', 2200);
+      await e.dialogo(S, 'Rey Aldric', ['Y el reino te lo agradece. Yo no.', 'Gaspar.'], 'king_idle');
+      // (23/11, nota 20 del dueño, v11: "los soldados que nos expulsan se paran acá") los cuatro caballeros negros entran y se
+      // paran a los costados de la alfombra, dos de cada lado, en su lugar fijo
+      const pos = [[208, 178], [284, 182], [208, 214], [284, 218]];
       pos.forEach((q, i) => mercs.push(guardia(S, 'axeman', 240 + (i % 2 ? 16 : -16), 548 - (i > 1 ? 20 : 0))));
       sonar('ck_paso_armadura', 0.5);
       await Promise.all(mercs.map((m, i) => e.caminar(S, m, pos[i][0], pos[i][1], 80)));
-      mercs.forEach(m => m.setFlipX(m.x > S.player.x));
+      mercs.forEach(m => m.setFlipX(m.x > 246));
       await e.globo(S, S.player, '¿Qué es esto?', 1700);
-      const f = fl(S.story), cr = f.cristales || (f.cristales = {});
-      cr.entregados = true; f.expulsado = true; S.saveStory();
-      sonar('chest_open', 0.45);
-      S.createFloatingText(S.player.x, S.player.y - 52, '− CRISTAL VERDE', 0x86efac);
-      await e.esperar(700);
-      S.createFloatingText(S.player.x, S.player.y - 52, '− CRISTAL ROJO', 0xfca5a5);
-      await e.esperar(600);
-      await e.dialogo(S, 'Rey Aldric', ['El reino te agradece tus servicios, ' + nombre(S) + '.', 'Ahora, fuera de mi castillo. Y no vuelvas a cruzar ese portón.'], 'king_idle');
-      await e.dialogo(S, 'Sir Gaspar', ['Ya oyeron. Acompáñenlo hasta el camino.'], 'ck_gaspar_idle');
+      await e.dialogo(S, 'Rey Aldric', ['Ahora, fuera de mi castillo, ' + nombre(S) + '. Y no vuelvas a cruzar ese portón.',
+        'La próxima vez, los de Gaspar no van a ser tan amables.'], 'king_idle');
+      await e.dialogo(S, 'Sir Gaspar', ['Ya oyeron. Acompáñenlo hasta el camino… y si se resiste, que aprenda a nadar en el foso.'], 'ck_gaspar_idle');
       await e.esperar(300);
     });
     const f = fl(S.story); f.c2 = 9; f.c3 = 1; S.saveStory();
@@ -278,8 +326,8 @@
         'Tomá, de lo poco que nos dejaron. Te va a hacer falta.',
         'Si el Rey nos traicionó a todos… no voy a dejar a mis muchachos solos esta noche. Vení al fogón.'];
       if (n === 2) return ['Quedate cerca.'];
-      if (n === 3) return ['Primero San Roque, después el camino del castillo, la aldea y los Campos. Echá a los demonios y que la gente llegue a las casas.',
-        'Si se nos mueren muchos en un lugar, no hay vuelta atrás. Donde no quede ni un demonio, el fuego se apaga. ¡Andá!'];
+      if (n === 3) return ['La gente está sola allá afuera. Cada uno que salvemos cuenta.',
+        'Dicen que donde no queda ni un demonio, el fuego se calma. ¡Andá!'];
       if (n === 4) return ['Lo hiciste. La gente está en la taberna, en la posada, en las casas que todavía tienen techo.',
         'Lo último es el castillo. Gaspar trancó el portón desde adentro, y el Rey está ahí con lo que salió del monolito.',
         'Pero esto no termina hasta que se cierre esa puerta… y alguien traiga de vuelta a la princesa.',
@@ -548,7 +596,8 @@
         m.setFlipX(u.x < m.x); u.setFlipX(m.x < u.x);
         golpe(S, m, m._ckAnim + '_attack1');
         await e.esperar(380);
-        sonar('sword_hit', 0.6, { rate: R(0.85, 1.05) });
+        // (25/11, nota 28: "el sonido de golpes en esta parte, que suene más a un hachazo contra carne") el hacha que entra
+        sonar('ck_hachazo_carne', 0.75, { rate: R(0.9, 1.05) });
         u.setTint(0xff7777); setTimeout(() => u.active && u.clearTint(), 160);
         await golpe(S, u, u._ckAnim + '_death');
         const k = u._ckAnim + '_death';
@@ -650,7 +699,7 @@
     const pintar = () => {
       if (!g.active) return S.events.off('postupdate', pintar);
       if (!q.active) { g.destroy(); return S.events.off('postupdate', pintar); }
-      g.clear(); const y = q === S.player ? q.y + 4 : q.y + 2, x = q.x;
+      g.clear(); const y = q === S.player ? q.y + 4 : q.y - 9, x = q.x;   // (v10, nota 12) Bruno (origen 0,6): la soga a la cintura, no en los pies
       g.lineStyle(2, 0x6b4a2a, 1); g.strokeEllipse(x, y, 20, 6); g.strokeEllipse(x, y + 5, 18, 5);
       g.lineStyle(1, 0xb08a5a, 1); g.strokeEllipse(x, y - 1, 20, 6);
       g.setDepth(q.depth + 0.5);
@@ -710,7 +759,8 @@
       const cc = await cristalVuela(S, 'corona', { x: rey.x, y: rey.y - 18 }, MONO.x, MONO.y - 70);
       await e.esperar(500);
       const mx = a.x + MONO.x, my = a.y + MONO.y;
-      const u = await juntar(S, [cv, cr, cc], mx, my - 50);
+      // (v10, nota 15: "el efecto más centrado acá") las piedras se juntan y la carga se ve en el medio de las runas (x−4, y−53)
+      const u = await juntar(S, [cv, cr, cc], mx - 4, my - 53);
       if (u && u.active) {
         S.tweens.add({ targets: u, scale: 2.0, duration: 260, yoyo: true, repeat: 2 });
         await e.esperar(1300);
@@ -722,7 +772,7 @@
       // (v9, nota 10: "cuando vemos el monolito que se va a activar tarda un poco más": cinco latidos, más espaciados)
       if (window.CK_MONOLITO) window.CK_MONOLITO.despertar();
       aura.push(efecto(S, 'pfx_c3_runas', mx, my + 6, { escala: 1.2, prof: my - 30, suma: true }));
-      aura.push(efecto(S, 'pfx_c3_carga', mx + 4, my - 40, { escala: 1.1, prof: 27540, suma: true }));
+      aura.push(efecto(S, 'pfx_c3_carga', mx - 19, my - 25, { escala: 1.1, prof: 27540, suma: true }));   // (v10) su ancla está abajo a la izquierda del brillo
       const halo = S.add.ellipse(mx, my - 30, 70, 110, 0xff3020, 0.0).setDepth(27530).setBlendMode(Phaser.BlendModes.ADD); obj(S).push(halo); aura.push(halo);
       (S._c3Luces = S._c3Luces || []).push({ o: halo, c: [255, 50, 40], r: 120, f: 0.9 });
       await e.esperar(700);
@@ -747,6 +797,8 @@
     if (S._c3Z0) { S.tweens.killTweensOf(S.cameras.main); S.cameras.main.setZoom(S._c3Z0); S._c3Z0 = null; }
     if (!ok1 || zonaDe(S) !== Z.bosque) { S._c3Ritual = false; return; }
     const ok2 = await e.correr(S, async () => {
+      // (v10, nota 13: "acá la cámara debe enfocar este lado cuando arrojan a Elia al foso") la cámara va al portal y al Rey
+      await e.camara(S, 215, 285, 800);
       // (v9) las tres llaves abrieron; la sangre de la casa real ya fue la gema de la corona
       await e.dialogo(S, 'Rey Aldric', ['Abierta. Pero no se conforma con una gota de la casa real…'], 'king_idle');
       await e.dialogo(S, 'Princesa Elia', ['¡Padre, no! ¡Vos sabés lo que hay del otro lado!', '¡Nos vas a matar a todos!'], 'npc8_villager');
@@ -877,10 +929,12 @@
       if (!E() || zonaDe(S) !== Z.bosque) { paso3(S, 3); return; }
       await E().correr(S, async () => {
         const b = S._c3Bruno; if (b && b.active) await E().caminar(S, b, pies(S).x - area(S).x + 30, pies(S).y - area(S).y, 70);
+        // (29/11, v14, pedido del dueño: "Bruno casi que nos dice la consigna; más bien debería sugerir, tipo tenemos que
+        // salvar a todos los aldeanos posibles… después la tabla de objetivo") Bruno no explica la regla: la dice el objetivo
         await E().dialogo(S, 'Capitán Bruno', ['Se acabaron los de acá. Pero mirá el cielo…',
-          'Ese fuego no es de acá. Va a salir por todo el reino. Hay que ayudar a la gente.',
-          'San Roque es la primera: se ve el humo desde acá. Después el camino del castillo, la aldea y los Campos.',
-          'Echá a los demonios y que la gente llegue a las casas. Si se nos mueren muchos, no hay vuelta atrás. ¡Andá!'], 'g_knight_idle');
+          'Ese fuego no es de acá. Va a llegar a todo el reino… y la gente no tiene con qué defenderse.',
+          'Allá, ¿ves el humo? San Roque. Tenemos que salvar a todos los que podamos. A todos.',
+          '¡Andá! Yo junto a los que quedan y te sigo.'], 'g_knight_idle');
       });
       paso3(S, 3, 'EL REINO EN LLAMAS');
       S.showZoneTitle('El reino en llamas', 'Primero San Roque · lo último es el castillo');
@@ -907,13 +961,16 @@
     'ed_campos_del_roble.main': { n: 'Campos del Roble', refugio: [606, 418], grupos: [[480, 232, 5], [700, 272, 4], [350, 244, 4], [560, 476, 4], [850, 256, 3]],
       fuegos: [[598, 330, 1.4], [642, 346, 1.1], [690, 82, 1.3], [640, 112, 1], [722, 122, 1.1], [96, 216, 1.1]],
       sueltos: [[690, 140, 'b'], [400, 380, 'm'], [800, 420, 'm']] },
-    'ed_san_roque.main': { n: 'San Roque', refugio: [585, 270], grupos: [[606, 336, 5], [650, 424, 4], [790, 476, 4], [470, 610, 3], [940, 640, 4]],
+    // (v11, nota 6: "habrá unos 40 por el mapa… si matan a 25 y salvamos 15 haremos la misión; si quedan sólo 12 perderemos")
+    'ed_san_roque.main': { n: 'San Roque', refugio: [585, 270], mueren: 26, grupos: [[606, 336, 5], [650, 424, 4], [790, 476, 4], [470, 610, 3], [940, 640, 4],
+      [480, 304, 4], [720, 220, 4], [1000, 400, 4], [1250, 470, 4], [920, 604, 4]],
       fuegos: [[560, 132, 1.3], [640, 150, 1.1], [820, 232, 1.2], [992, 64, 1], [962, 452, 1.2], [482, 560, 1.2], [682, 560, 1.1], [880, 612, 1], [1000, 622, 0.9], [880, 722, 1]],
       sueltos: [[700, 380, 'b'], [1000, 520, 'b'], [560, 500, 'm'], [820, 380, 'm']] },
   };
   // (v8, notas 2 a 8) el orden: San Roque, el Camino al Castillo, la Aldea y los Campos
   const ORDEN = ['ed_san_roque.main', Z.camino, 'village', 'ed_campos_del_roble.main'];
   const SALVAR = 15, MUEREN = 6;                       // hay que salvar 15 de 20: con 6 muertos se pierde y el lugar empieza de nuevo
+  const muerenZ = z => (ZONAS[z] && ZONAS[z].mueren) || MUEREN;   // (v11) San Roque: 40 vecinos, se pierde con 26 muertos
   const NORTE = 'ed_norte_del_roble.main';
   // los adentros de cada lugar (el rojo se ve más suave por las ventanas)
   const ADENTRO = { 'ed_taberna_2.main': 'village', 'ed_casa_grande.main': 'village', 'ed_granero.main': 'village', 'ed_tienda_de_viveres.main': 'village',
@@ -1099,15 +1156,18 @@
       const z = v && v.c3z; if (!z || !ZONAS[z] || c3(S.story) !== 3) return;
       const E3 = est(S.story, z); if (E3.ok) return;
       E3.x++; S.saveStory(); hud(S);
-      if (S.player) S.createFloatingText(v.sprite.x, v.sprite.y - 40, '✝ ' + (MUEREN - E3.x > 0 ? 'Murió un vecino · quedan ' + (MUEREN - E3.x - 1) + ' de margen' : 'Murió un vecino'), 0xfca5a5);
-      if (E3.x >= MUEREN) perder(S, z); else comprobar(S, z);
+      const MZ = muerenZ(z);
+      if (S.player) S.createFloatingText(v.sprite.x, v.sprite.y - 40, '✝ ' + (MZ - E3.x > 0 ? 'Murió un vecino · quedan ' + (MZ - E3.x - 1) + ' de margen' : 'Murió un vecino'), 0xfca5a5);
+      if (E3.x >= MZ) perder(S, z); else comprobar(S, z);
     }
   };
   /** (v8) Se murieron demasiados: el lugar empieza de nuevo (los demonios, la gente y la cuenta). */
   const perder = async (S, z) => {
     if (S._c3Pierde) return;
     S._c3Pierde = true;
-    S.showZoneTitle('Murieron demasiados vecinos', nombreDe(z) + ' · empieza de nuevo');
+    // (v11, nota 1: "al reintentar… nos regresará al punto donde empezamos este mapa") se vuelve a entrar por donde se entró
+    const RT = window.CK_REINTENTAR, F = RT && RT.zona ? RT.zona(S) : null, reentra = !!(RT && RT.volverAEntrar && F && F.z === zonaDe(S));
+    S.showZoneTitle('Murieron demasiados vecinos', nombreDe(z) + (reentra ? ' · de nuevo desde la entrada' : ' · empieza de nuevo'));
     sonar('ck_grito', 0.5, { rate: 0.8 });
     S.cameras.main.fadeOut(900, 0, 0, 0);
     await new Promise(r => setTimeout(r, 1300));
@@ -1118,11 +1178,12 @@
     S.health = S.maxHealth; if (S.updateHUD) S.updateHUD();
     S.saveStory();
     S._c3Pierde = false;
+    if (reentra) { S.cameras.main.fadeIn(10, 0, 0, 0); RT.volverAEntrar(S, F); return; }
     if (zonaInf(S) === z) armarInf(S);
     S.cameras.main.fadeIn(900, 0, 0, 0);
   };
   /** (v8, nota 7: "la cámara nos muestra demonios y soldados de Bruno peleando por todos lados") los soldados del Camino. */
-  const SOLDADOS_CAMINO = [['templar', 1090, 470], ['lancer', 1210, 500], ['axeman', 990, 440], ['templar', 870, 470], ['archer', 760, 430], ['lancer', 650, 470], ['axeman', 540, 450]];
+  const SOLDADOS_CAMINO = [['templar', 1090, 470], ['lancer', 1210, 500], ['lancer', 990, 440], ['templar', 870, 470], ['archer', 760, 430], ['lancer', 650, 470], ['templar', 540, 450]];   // (v10, nota 49: sin hacheros: lanceros, arqueros y jinetes)
   const soldadosCamino = (S, I, llegada) => {
     const a = area(S); a.actors = (a.actors || []).filter(t => { if (t._c3Sold) { try { t.sprite.destroy(); } catch (e) {} return false; } return true; });
     if (est(S.story, Z.camino).ok) return;
@@ -1131,7 +1192,7 @@
       const sp = S.add.sprite(a.x + x, a.y + y, key).setOrigin(0.5, 0.61).setScale(1.2).setDepth(a.y + y);
       if (S.anims.exists(key)) sp.play(key);
       const act = { type: 'walker', sprite: sp, pts: [[a.x + x, a.y + y, 600000], [a.x + x + 1, a.y + y, 600000]], i: 0, wait: 0, speed: 30, idle: key,
-        walk: 'g_' + g + '_walk', lines: ['¡Aguanten la línea!', '¡Por el Roble!', '¡No los dejen llegar al portón!'], talkAt: 0, moving: false,
+        walk: 'g_' + g + '_walk', lines: ['¡Aguanten la línea!', '¡Por Valcairn!', '¡No los dejen llegar al portón!'], talkAt: 0, moving: false,
         role: S.actorRole ? S.actorRole(key) : 'guard', hp: 5, maxHp: 5, _ckAliado: true, _c3Sold: true };
       a.actors.push(act);
       if (Array.isArray(S.currentInterior.objects)) S.currentInterior.objects.push(sp);
@@ -1163,7 +1224,7 @@
     const s = S.story, L = ZONAS[z]; if (!L || c3(s) !== 3) return;
     const E3 = est(s, z); if (E3.ok) return;
     const faltanD = casillas(z).filter(c => E3.m.indexOf(c.k) < 0).length, faltanG = vecinosZ(z) - E3.s - E3.x;
-    if (faltanD > 0 || faltanG > 0 || E3.x >= MUEREN) return;
+    if (faltanD > 0 || faltanG > 0 || E3.x >= muerenZ(z)) return;
     E3.ok = true; S.saveStory(); S.updateObjective(); hud(S);
     const I = S._c3Inf;
     S.time.delayedCall(900, () => {
@@ -1206,25 +1267,76 @@
     S.saveStory(); S.updateObjective(); hud(S);
     comprobar(S, I.z);
   };
+  // (v12) el panel de la misión: lugar, demonios, a salvo, perdidos y el reino
+  const HUD_CSS = `
+#ck-c3-hud{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:60;pointer-events:none;font-family:"CK Grenze",Grenze,Georgia,serif;color:#ffe4c8;
+ min-width:300px;max-width:min(92vw,560px);background:linear-gradient(180deg,rgba(46,10,6,.92),rgba(22,5,4,.92));border:2px solid #c2410c;
+ box-shadow:0 0 0 2px #1a0503,inset 0 0 0 1px rgba(255,170,90,.25),0 6px 18px rgba(0,0,0,.55);padding:6px 12px 7px;image-rendering:pixelated;transition:border-color .3s}
+#ck-c3-hud::before,#ck-c3-hud::after{content:'';position:absolute;top:-5px;width:8px;height:8px;background:#f59e0b;box-shadow:0 0 6px #f97316}
+#ck-c3-hud::before{left:-5px}#ck-c3-hud::after{right:-5px}
+#ck-c3-hud .t{display:flex;align-items:center;gap:7px;justify-content:center;font-size:15px;letter-spacing:.12em;color:#ffd9a8;text-shadow:0 1px 0 #000,0 0 8px rgba(249,115,22,.55)}
+#ck-c3-hud .t i{width:12px;height:14px;background:radial-gradient(circle at 50% 70%,#fff3b0 0 18%,#fbbf24 19% 38%,#f97316 39% 62%,transparent 63%);animation:ckc3llama .5s steps(2) infinite}
+@keyframes ckc3llama{50%{transform:scaleY(1.18) translateY(-1px)}}
+#ck-c3-hud .f{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;letter-spacing:.06em;white-space:nowrap}
+#ck-c3-hud .f b{min-width:62px;text-align:right;color:#f3d9b8;font-weight:600}
+#ck-c3-hud .f .n{min-width:42px;font-variant-numeric:tabular-nums}
+#ck-c3-hud .pips{display:flex;flex-wrap:wrap;gap:2px;max-width:330px}
+#ck-c3-hud .p{width:7px;height:9px;background:#3a1a12;box-shadow:inset 0 0 0 1px #5c2a1a}
+#ck-c3-hud .s .p.on{background:#86efac;box-shadow:inset 0 -2px 0 #16a34a,0 0 4px rgba(134,239,172,.6)}
+#ck-c3-hud .x .p{background:#2a1010}
+#ck-c3-hud .x .p.on{background:#ef4444;box-shadow:inset 0 -2px 0 #7f1d1d,0 0 4px rgba(239,68,68,.7)}
+#ck-c3-hud .d .n{color:#fca5a5}
+#ck-c3-hud .r{display:flex;gap:4px}
+#ck-c3-hud .r .p{width:10px;height:10px;transform:rotate(45deg);margin:0 2px}
+#ck-c3-hud .r .p.on{background:#facc15;box-shadow:0 0 5px #facc15}
+#ck-c3-hud .msg{font-size:13px;letter-spacing:.1em;text-align:center;margin-top:3px;color:#fde68a}
+#ck-c3-hud.ok{border-color:#65a30d}#ck-c3-hud.ok .t{color:#d9f99d;text-shadow:0 1px 0 #000,0 0 8px rgba(132,204,22,.6)}
+#ck-c3-hud.peligro{border-color:#dc2626;animation:ckc3peli 1s ease-in-out infinite}
+@keyframes ckc3peli{50%{box-shadow:0 0 0 2px #1a0503,0 0 14px rgba(239,68,68,.8)}}
+#ck-c3-hud .p.nuevo{animation:ckc3pop .6s ease-out}
+@keyframes ckc3pop{0%{transform:scale(2.2);filter:brightness(2.5)}100%{transform:none;filter:none}}
+#ck-c3-hud.golpe{animation:ckc3golpe .45s ease-out}
+@keyframes ckc3golpe{20%{transform:translateX(calc(-50% - 4px))}40%{transform:translateX(calc(-50% + 4px))}60%{transform:translateX(calc(-50% - 2px))}100%{transform:translateX(-50%)}}`;
+  const pips = (el, n, on, ult) => {
+    if (el.children.length !== n) { el.innerHTML = ''; for (let i = 0; i < n; i++) { const p = document.createElement('span'); p.className = 'p'; el.appendChild(p); } }
+    [...el.children].forEach((p, i) => { const era = p.classList.contains('on'), es = i < on; p.classList.toggle('on', es); if (es && !era && ult) { p.classList.remove('nuevo'); void p.offsetWidth; p.classList.add('nuevo'); } });
+  };
   const hud = S => {
     const I = S._c3Inf, L = I && ZONAS[I.z];
     let h = document.getElementById('ck-c3-hud');
     if (!L || c3(S.story) !== 3) { if (h) h.style.display = 'none'; return; }
+    if (!document.getElementById('ck-c3-hud-css')) { const st = document.createElement('style'); st.id = 'ck-c3-hud-css'; st.textContent = HUD_CSS; document.head.appendChild(st); }
     if (!h) {
       h = document.createElement('div'); h.id = 'ck-c3-hud';
-      h.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:60;pointer-events:none;font-family:"CK Grenze",Georgia,serif;' +
-        'color:#ffe4c8;background:rgba(40,6,4,.78);border:1px solid #c2410c;border-radius:6px;padding:4px 12px;font-size:14px;letter-spacing:.06em;text-shadow:0 1px 2px #000;white-space:nowrap';
+      h.innerHTML = '<div class="t"><i></i><span class="nom"></span><i></i></div>' +
+        '<div class="f d"><b>Demonios</b><span class="n dn"></span><b style="min-width:0;margin-left:auto">Reino</b><span class="r"></span></div>' +
+        '<div class="f s"><b>A salvo</b><span class="pips"></span><span class="n sn"></span></div>' +
+        '<div class="f x"><b>Perdidos</b><span class="pips"></span><span class="n xn"></span></div>' +
+        '<div class="msg"></div>';
       (document.getElementById('game-wrapper') || document.body).appendChild(h);
     }
-    const s = S.story, E3 = est(s, I.z), reino = ' · REINO ' + limpias(s) + '/' + ORDEN.length;
-    if (E3.ok) { h.textContent = '✔ ' + L.n.toUpperCase() + ' · LIBRE DE DEMONIOS' + reino; h.style.borderColor = '#65a30d'; }
-    else if (turno(s) !== I.z) { h.textContent = '🔥 ' + L.n.toUpperCase() + ' · PRIMERO: ' + nombreDe(turno(s)).toUpperCase() + reino; h.style.borderColor = '#7c2d12'; }
+    const q = c => h.querySelector(c), s = S.story, E3 = est(s, I.z), tot = vecinosZ(I.z), mz = muerenZ(I.z);
+    q('.nom').textContent = L.n.toUpperCase() + (E3.ok ? ' · LIBRE' : ' EN LLAMAS');
+    pips(q('.r'), ORDEN.length, limpias(s), false);
+    const vivo = !E3.ok && turno(s) === I.z;
+    q('.f.d').style.display = ''; q('.f.s').style.display = vivo && tot ? '' : 'none'; q('.f.x').style.display = vivo && tot ? '' : 'none';
+    h.classList.toggle('ok', !!E3.ok);
+    let msg = '';
+    if (E3.ok) { q('.dn').textContent = '0'; msg = 'LIBRE DE DEMONIOS'; }
+    else if (turno(s) !== I.z) { q('.dn').textContent = '—'; msg = 'PRIMERO: ' + nombreDe(turno(s)).toUpperCase(); }
     else {
-      const dem = casillas(I.z).filter(c => E3.m.indexOf(c.k) < 0).length, tot = vecinosZ(I.z);
+      const dem = casillas(I.z).filter(c => E3.m.indexOf(c.k) < 0).length;
       const dt = window.CK_C3_HUD_DEM ? window.CK_C3_HUD_DEM(S, I.z, E3, dem) : null;
-      h.textContent = '🔥 ' + L.n.toUpperCase() + ' · ' + (dt || 'DEMONIOS ' + dem) + (tot ? ' · A SALVO ' + E3.s + '/' + SALVAR + ' · MUERTOS ' + E3.x + '/' + MUEREN : '') + reino;
-      h.style.borderColor = E3.x >= MUEREN - 2 ? '#dc2626' : '#c2410c';
+      q('.dn').textContent = dt ? String(dt).replace(/^DEMONIOS\s*/i, '') : String(dem);
+      const H0 = h._ant || { s: E3.s, x: E3.x };
+      pips(q('.s .pips'), SALVAR, E3.s, E3.s > H0.s); q('.sn').textContent = E3.s + '/' + SALVAR;
+      pips(q('.x .pips'), mz, E3.x, E3.x > H0.x); q('.xn').textContent = E3.x + '/' + mz;
+      if (E3.x > H0.x) { h.classList.remove('golpe'); void h.offsetWidth; h.classList.add('golpe'); }
+      h._ant = { s: E3.s, x: E3.x };
+      if (mz - E3.x <= 2) msg = '¡QUEDAN POCOS! ' + (mz - E3.x) + ' MÁS Y SE PIERDE';
     }
+    h.classList.toggle('peligro', !E3.ok && turno(s) === I.z && mz - E3.x <= 2);
+    q('.msg').textContent = msg; q('.msg').style.display = msg ? '' : 'none';
     h.style.display = '';
   };
 

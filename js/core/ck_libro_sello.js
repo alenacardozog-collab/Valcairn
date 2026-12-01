@@ -13,7 +13,10 @@
    - AL SELLARLO suelta el CRISTAL VERDE (story.flags.cristales.verde, el primero de los tres del monolito).
    Banderas: story.flags.libro_sello, story.flags.cristales. Borrar la línea de index.html: el Nigromante muere a golpes
    como antes.
-   (23/11, v2) Si está ck_brumavieja_historia.js, el cristal verde queda en el piso para juntarlo (nota 33). */
+   (23/11, v2) Si está ck_brumavieja_historia.js, el cristal verde queda en el piso para juntarlo (nota 33).
+   (29/11, v3, pedido del dueño: "no seas tan obvio colocando lo que hay que hacer… que sugieran y el objetivo lo diga"):
+   el Padre Oswin ya no nombra la tecla ni los segundos ("leé el sello sin soltarlo, hasta el último verso"; "unos pocos
+   latidos"); el cartel de la pelea sigue diciendo "Mantené T". */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof STORY_NPCS === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -38,11 +41,11 @@
         'Lo que hay en Brumavieja no es un brujo cualquiera. Ya se murió una vez, y no le gustó.',
         'Con la espada lo vas a tumbar, sí. Pero no se va a quedar tumbado: lo que ya está muerto no se puede matar.',
         'Por eso existe esto: el Libro del Sello. Lo copiaron los monjes del Molle hace tres generaciones.',
-        'Cuando lo tengas de rodillas, aturdido, acercate y leé el sello. Mantené T hasta terminar la oración.',
-        'Tenés cinco latidos de corazón, no más. Si se te escapa, se levanta con media fuerza y hay que empezar de nuevo.',
+        'Cuando lo tengas de rodillas, aturdido, acercate y leé el sello. Sin soltarlo, hasta el último verso.',
+        'No te va a dar mucho tiempo: unos pocos latidos. Si se te escapa, se levanta… y todo vuelve a empezar.',
         'Llevate también estas dos pociones. Y que la luz te guarde, que la vas a necesitar.'
       ];
-      if (f.libro_sello) return ['Cinco latidos, no te olvides. De rodillas, y leé el sello sin soltar.', 'Rezo por vos y por los que quedaron en Brumavieja.'];
+      if (f.libro_sello) return ['Unos pocos latidos, no te olvides. De rodillas, y leé el sello sin soltarlo.', 'Rezo por vos y por los que quedaron en Brumavieja.'];
       return ['Que la luz te guarde, viajero.', 'Rezo por los que quedaron en Brumavieja. Algún día alguien tendrá que ir.'];
     }
   };

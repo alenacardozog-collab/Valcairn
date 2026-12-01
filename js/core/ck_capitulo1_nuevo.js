@@ -9,7 +9,8 @@
      héroe que jugás es Aby, la escena la hace Lancent. Desde ahí los encuentros y misiones de los
      otros héroes (ck_heroes_npc.js) siguen como siempre.
    Banderas: rey_gesto, aby_interrumpe. Borrar la línea de index.html lo saca.
-   (23/11, v3) La emboscada pasó al Norte del Roble (ck_brumavieja.js v2): Aby (o Lancent) habla de eso y no de Brumavieja. */
+   (23/11, v3) La emboscada pasó al Norte del Roble (ck_brumavieja.js v2): Aby (o Lancent) habla de eso y no de Brumavieja.
+   (30/11, v4) el héroe que interrumpe (Aby o Lancent) sale del tamaño de una persona, no del de Urso. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -60,7 +61,7 @@
     fl(s).aby_interrumpe = true;
     await E().correr(S, async () => {
       const p = S.player, lado = p.x > S.cameras.main.worldView.centerX ? -1 : 1;
-      const sp = S.add.sprite(p.x + lado * 260, p.y, base + '_idle').setOrigin(0.5, p.originY).setScale(p.scaleX).setDepth(p.y);
+      const sp = S.add.sprite(p.x + lado * 260, p.y, base + '_idle').setOrigin(0.5, p.originY).setScale(window.CK_HUMANA ? CK_HUMANA(S) : p.scaleX).setDepth(p.y);   // (30/11) del tamaño de una persona (no de Urso)
       sp._ckAnim = base;
       if (S.anims.exists(base + '_idle')) sp.play(base + '_idle');
       await E().caminar(S, sp, p.x + lado * 60, p.y, 120, { mundo: true });

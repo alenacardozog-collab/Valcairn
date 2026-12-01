@@ -7,6 +7,9 @@
    - En el juego: orbe rojo de vida y orbe azul de aguante/maná, placa de monedas, barra rápida de piedra, minimapa con marco,
      la misión en un pergamino, diálogo con columnas góticas y retrato, cartel "T · ..." de piedra.
    - El libro de elección de héroe queda igual (solo cambian los botones).
+   (29/11, v4, pedido del dueño) "Los botones de Campaña y eso están un poco grandes, ajustalos más al centro y un 20 % más
+   chicos": los botones de piedra del menú de la portada, un 20 % más chicos (ancho, alto, letra y puntas), más juntos y un poco
+   más arriba, así el menú queda en el medio de la pantalla debajo del título.
    Todo vive en este archivo y en su CSS: borrar sus dos líneas en index.html vuelve a la UI anterior. */
 (function () {
   const A = window.CK_UI2_ARTE;
@@ -141,13 +144,13 @@ body.ck-ui2 #start-menu-overlay .sm-press {
   font-family: var(--ck2-f) !important; font-weight: 600; font-size: ${P(9)} !important; letter-spacing: 0.5px !important; text-transform: none !important; position: absolute !important; left: 0; right: 0; bottom: ${P(22)}; margin: 0 !important; text-align: center;
   color: #ecc98e !important; text-shadow: 0 2px 0 #120a06, 0 0 14px rgba(255, 190, 90, 0.45) !important;
 }
-body.ck-ui2 #start-menu-overlay .start-menu-nav { gap: ${P(6)} !important; margin-top: ${P(30)} !important; width: auto !important; }
+body.ck-ui2 #start-menu-overlay .start-menu-nav { gap: ${P(5)} !important; margin-top: ${P(24)} !important; width: auto !important; }   /* (29/11, v4) antes gap 6 y 30 */
 body.ck-ui2 #start-menu-overlay .start-menu-btn${X} {
-  width: ${P(100)} !important; min-height: 0 !important; height: ${P(22)} !important; padding: 0 0 ${P(1)} !important; font-size: ${P(8.5)} !important; line-height: 1 !important; box-sizing: border-box !important; letter-spacing: 0.3px !important;
-  border-width: ${P(6)} ${P(20)} !important; border-image: ${u('boton_piedra')} 6 22 fill / ${P(6)} ${P(20)} stretch !important;
+  width: ${P(80)} !important; min-height: 0 !important; height: ${P(17.6)} !important; padding: 0 0 ${P(0.8)} !important; font-size: ${P(6.8)} !important; line-height: 1 !important; box-sizing: border-box !important; letter-spacing: 0.3px !important;
+  border-width: ${P(4.8)} ${P(16)} !important; border-image: ${u('boton_piedra')} 6 22 fill / ${P(4.8)} ${P(16)} stretch !important;   /* (29/11, v4) todo un 20 % más chico: antes 100 × 22, letra 8.5, puntas 6 / 20 */
 }
-body.ck-ui2 #start-menu-overlay .start-menu-btn.sm-small${X} { width: ${P(100)} !important; font-size: ${P(8.5)} !important; }
-body.ck-ui2 #start-menu-overlay .sm-minor { gap: ${P(6)} !important; margin-top: 0 !important; }
+body.ck-ui2 #start-menu-overlay .start-menu-btn.sm-small${X} { width: ${P(80)} !important; font-size: ${P(6.8)} !important; }
+body.ck-ui2 #start-menu-overlay .sm-minor { gap: ${P(5)} !important; margin-top: 0 !important; }
 body.ck-ui2 #start-menu-overlay .sm-ico, body.ck-ui2 #start-menu-overlay #sm-cursor { display: none !important; }
 body.ck-ui2 #start-menu-overlay .start-menu-btn.is-selected${X} {
   transform: scale(1.06) !important; color: #ffe6a6 !important; -webkit-text-fill-color: #ffe6a6;

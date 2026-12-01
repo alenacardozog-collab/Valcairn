@@ -10,6 +10,7 @@
      gris con su progreso (12/50).
    Los logros son del jugador, no de la partida: quedan aunque se empiece otra (se guardan en el navegador; si el navegador
    no deja guardar, duran hasta cerrar el juego). Borrar su línea de index.html los saca.  */
+/* (29/11) el logro de las 500 bestias es "Leyenda de Valcairn". */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof document === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -40,7 +41,7 @@
     { id: 'b1', g: 'cuenta', n: 'Primera sangre', d: 'Venciste a tu primera bestia.', meta: 1, prog: () => datos.bestias },
     { id: 'b50', g: 'cuenta', n: 'Cazador', d: 'Venciste a 50 bestias.', meta: 50, prog: () => datos.bestias },
     { id: 'b200', g: 'cuenta', n: 'Azote de bestias', d: 'Venciste a 200 bestias.', meta: 200, prog: () => datos.bestias },
-    { id: 'b500', g: 'cuenta', n: 'Leyenda del Roble', d: 'Venciste a 500 bestias.', meta: 500, prog: () => datos.bestias },
+    { id: 'b500', g: 'cuenta', n: 'Leyenda de Valcairn', d: 'Venciste a 500 bestias.', meta: 500, prog: () => datos.bestias },
     { id: 'c5', g: 'hallazgo', n: 'Buscador', d: 'Abriste 5 cofres.', meta: 5, prog: cofres },
     { id: 'c15', g: 'hallazgo', n: 'Saqueador', d: 'Abriste 15 cofres.', meta: 15, prog: cofres },
     { id: 'l5', g: 'hallazgo', n: 'Lector', d: 'Leíste 5 notas o libros.', meta: 5, prog: leidas },

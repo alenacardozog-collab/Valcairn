@@ -16,7 +16,8 @@
      primera vez) quedaba cerrado justo donde están: ahora, apenas están las escaleras, la grieta se vuelve a rellenar con
      los dos pasos abiertos (y el puente), y el camino de todos se recalcula. Además la escalera de arriba apoyaba sus
      puntas sobre el borde de piedra de la grieta, que choca, y nadie llegaba a pisarla: se abre de orilla a orilla.
-   Va después de ck_notas_arreglos_3.js. Borrar su línea de index.html lo saca. */
+   Va después de ck_notas_arreglos_3.js. Borrar su línea de index.html lo saca.
+   (30/11, v2) Pipo en la aldea se mide contra una persona, no contra Urso. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -99,7 +100,7 @@
           if (zona === 'village' && this.sp && this.sp.active) {
             // en el Camino y en el castillo Pipo queda ~1,5 veces la escala del héroe (ck_escala_mapas.js lo lleva al alto de
             // la gente de esos mapas); en la aldea nadie lo agranda y quedaba a 1,3, chiquito al lado del héroe
-            const h = Math.abs((S.player && S.player.scaleX) || 1.2);
+            const h = S.player && window.CK_HUMANA ? CK_HUMANA(S) : Math.abs((S.player && S.player.scaleX) || 1.2);   // (30/11) contra una persona
             this.sp.setScale(Math.max(1.3, Math.min(2.2, h * 1.52)));
           }
         } catch (e) {}

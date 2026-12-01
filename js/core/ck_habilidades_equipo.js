@@ -173,7 +173,7 @@
     },
     relampago(S) {
       const p = S.player, [dx, dy] = dir(S), x0 = p.x, y0 = p.y;
-      son('ck_rayo', 0.6) || son('thunder_strike', 0.4, { rate: 1.6 });
+      son('thunder_strike', 0.4, { rate: 1.6 });   /* (24/11) 'ck_rayo' no existe: no sonaba */
       S.isInvulnerable = true;
       const dist = 130, x1 = x0 + dx * dist, y1 = y0 + dy * dist * 0.8;
       const g = S.add.graphics().setDepth(Math.round(y0) + 30).setBlendMode(1);

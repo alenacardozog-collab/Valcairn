@@ -229,6 +229,9 @@
         await vencer(s, x => x._bvGuardia, vivos(x => x._bvGuardia).length);
         ok(await hasta(() => fl().bv && fl().bv.capilla, 5000), 'la puerta de la capilla no cedió al vencer a los muertos');
         s.placePlayerFeetAt(a.x + cap.x, a.y + cap.y + 20); s.player.setVelocity(0, 0); await esperar(300); await cerrarDialogo(s);
+        // (29/11, ck_capilla_acertijos.js) adentro, los que rezan toman acertijos y recién después aparece el Códice: acá se da
+        // por juntado antes de entrar, así la capilla no arranca esa escena y la prueba sigue de largo
+        if (window.CK_CAPILLA_ACERTIJOS) fl().codice = true;
         s.interact(); ok(await hasta(() => s.currentZoneKey() === 'ed_capilla_brumavieja.main' && !s._doorTransition, 6000), 'T en la puerta no entró a la capilla'); await esperar(400);
         H.saltar(s, 'libro');
         s.switchInteriorArea('zb_ruinas_capilla'); ok(await hasta(() => s.currentZoneKey() === 'ruins.village' && !s._doorTransition, 6000), 'no volvió de la capilla a Brumavieja');
@@ -248,15 +251,36 @@
         s.placePlayerFeetAt(a.x + cap.x, a.y + cap.y + 30); await esperar(300); await cerrarDialogo(s);
         ok(await hasta(() => s.enemies.getChildren().some(x => x.active && x.type === 'necromancer'), 4000), 'el Nigromante no salió de la capilla');
       }
-      await vencer(s, x => x.type === 'necromancer', 1);
-      // (10/11) con ck_libro_sello.js queda de rodillas: se lo sella como lo haría el héroe
+      const necro = () => s.enemies.getChildren().find(x => x.active && !x.isDead && x.type === 'necromancer');
+      ok(!!necro(), 'no está el Nigromante para vencerlo');
+      // (24/11, ck_reliquias_bosque.js) el aura de las reliquias (se prende medio segundo después de salir) lo hace inmortal
+      // hasta romper las cuatro estatuas: acá se rompe de una, como si ya estuvieran rotas
+      if (window.CK_RELIQUIAS_BOSQUE) { await hasta(() => necro() && necro()._rbAura, 2500); const n = necro(); if (n && n._rbAura) { CK_RELIQUIAS_BOSQUE.romperAura(s, n); await esperar(400); } }
+      // (10/11) con ck_libro_sello.js el golpe de muerte lo deja de rodillas: se le pega hasta que caiga y se lo sella como lo haría el héroe
+      const tN = Date.now();
+      while (Date.now() - tN < 6000 && necro() && !necro()._ckSello) { const n = necro(); s.damageEnemy(n, 99, n.x, n.y); await esperar(200); }
+      await esperar(300);
       if (window.CK_LIBRO_SELLO) s.enemies.getChildren().filter(x => x.type === 'necromancer' && x._ckSello).forEach(x => CK_LIBRO_SELLO.sellar(s, x));
-      ok(await hasta(() => paso() === 7 && fl().codice, 3000), 'vencer al Nigromante no dio el Códice ni el paso 7 (paso ' + paso() + ')');
-      await hablar(s, 'eloy'); ok(fl().codice_ok, 'Eloy no recibió el Códice');
-      await hablar(s, 'king'); ok(paso() === 8, 'el Rey no cerró el capítulo (paso ' + paso() + ')');
-      await hablar(s, 'eloy'); ok(fl().epilogo, 'Eloy no dio el epílogo');
+      ok(await hasta(() => paso() === 7 && fl().codice, 6000), 'vencer al Nigromante no dio el Códice ni el paso 7 (paso ' + paso() + ')');
+      if (H && window.CK_CRISTAL_VERDE && window.CK_ENTRE_CAPITULOS) {
+        // (29/11, ck_entre_capitulos.js) el cristal verde queda en el piso; al juntarlo, el interludio lleva al trono (el Rey,
+        // Eloy se lleva el Códice, "¿y Elia?") y ahí se cierra el Capítulo 1 (paso 8, epílogo) y arranca el 2
+        ok(await hasta(() => fl().bv && fl().bv.cristal, 5000), 'el Nigromante sellado no soltó el cristal verde');
+        await esperar(1200); CK_CRISTAL_VERDE.juntar(s);
+        ok(await hasta(() => fl().cristales && fl().cristales.verde, 2000), 'no se juntó el cristal verde');
+        const t0 = Date.now();
+        while (Date.now() - t0 < 90000 && !(paso() >= 8 && fl().epilogo)) { await cerrarDialogo(s); await esperar(200); }
+        ok(paso() >= 8 && fl().epilogo, 'el interludio en el trono no cerró el Capítulo 1 (paso ' + paso() + ')');
+        ok(fl().codice_ok, 'Eloy no se llevó el Códice en el trono');
+        await esperar(1500);
+      } else {
+        await hablar(s, 'eloy'); ok(fl().codice_ok, 'Eloy no recibió el Códice');
+        await hablar(s, 'king'); ok(paso() === 8, 'el Rey no cerró el capítulo (paso ' + paso() + ')');
+        await hablar(s, 'eloy'); ok(fl().epilogo, 'Eloy no dio el epílogo');
+      }
       // al rato sale la pantalla "Capítulo 1 completo" (ck_fin_capitulo.js); "Seguir jugando" la cierra
-      if (window.CK_FIN_CAPITULO) {
+      // (29/11, ck_notas_arreglos_14.js) con los cierres de capítulo nuevos (la pantalla negra "Capítulo 2") esa tarjeta ya no sale
+      if (window.CK_FIN_CAPITULO && !window.CK_CAPITULO) {
         ok(await hasta(() => s._overlay === 'fin', 8000), 'no apareció la pantalla de Capítulo 1 completo');
         document.querySelector('#ck-fin button').click();
         ok(await hasta(() => !s._overlay, 2000), '"Seguir jugando" no cerró la pantalla del fin');

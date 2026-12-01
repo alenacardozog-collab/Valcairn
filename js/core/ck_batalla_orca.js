@@ -18,22 +18,33 @@
    Va después de ck_capitulo2.js, ck_coliseo.js y ck_ajustes_juego.js. Borrar su línea de index.html vuelve al paso 4 de antes (4 orcos).
    (14/11, v2) FRENTES: la batalla puede pasar por varios mapas seguidos (CK_BATALLA_ORCA.frentes(lista)); cada frente tiene su
    línea de soldados, por dónde entran los orcos y hasta qué cuenta dura. Al llegar a su cuenta, los orcos se repliegan y la
-   línea avanza al mapa del frente siguiente; en el último, Bruno cae herido. Sin otro archivo, un solo frente: las Tierras. */
+   línea avanza al mapa del frente siguiente; en el último, Bruno cae herido. Sin otro archivo, un solo frente: las Tierras.
+   (24/11, v3) Después de la retirada, si está ck_lobo_medallon.js, el héroe acompaña a los soldados que llevan a Bruno al
+   castillo (CK_LOBO.trasBatalla: la enfermería, Gorak y el medallón) en vez de quedarse con el soldado que lo manda al Pueblo.
+   (24/11, v5, nota 48 de notas_para_corregir (7).json: "los npc siguen cruzando por donde quieren, que sea por los puentes o
+   las escaleras"): los dibujos de los soldados tienen 40 px vacíos debajo de los pies y se paraban con el borde de abajo del
+   cuadro, así que se veían 48 px más arriba de donde de verdad caminaban (sobre la grieta del Sendero, justo arriba del
+   puente). Ahora se paran con los pies (como los soldados de los otros mapas: origen 0.61). */
+/* (29/11) los soldados son de Valcairn. */
+/* (29/11, v7, nota 4 de notas_para_corregir (10).json: "bajemos la cantidad del evento: 200 orcos muertos para pasar al siguiente
+   nivel, y 380 para que hieran a Bruno") Gorvak y el paso a las Afueras a los 200; Bruno cae a los 380 (antes 300 y 480). */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof INTERIOR_LAYOUTS === 'undefined') return;
   const P = MainGameScene.prototype, ID = 'tierras_orcas', Z = 'ed_' + ID + '.main';
   if (!INTERIOR_LAYOUTS['ed_' + ID]) return;
-  const GORVAK_EN = 300, FIN_EN = 480;
+  const GORVAK_EN = 200, FIN_EN = 380;                     // (29/11, v7, nota 4 de notas_para_corregir (10).json; antes 300 y 480)
   const VIVOS = [14, 22];
   const ESCALA_SOLDADO = 1.2;
   // la línea del reino (coordenadas del mapa): [guardia, x, y]
-  const SOLDADOS = [['templar', 252, 330], ['lancer', 292, 296], ['axeman', 230, 380], ['templar', 300, 432], ['lancer', 360, 452],
-    ['axeman', 370, 430], ['templar', 206, 424], ['lancer', 262, 462], ['archer', 160, 384], ['archer', 182, 452]];
+  // (24/11, v4, nota 49 del dueño: "los soldados de las hachas no pelean, sólo los de Bruno, los de lanza y arcos, también los
+  // caballeros a caballo") sin hacheros (son de los mercenarios): lanceros a pie (templar), jinetes (lancer) y arqueros
+  const SOLDADOS = [['templar', 252, 330], ['lancer', 292, 296], ['templar', 230, 380], ['templar', 300, 432], ['lancer', 360, 452],
+    ['lancer', 370, 430], ['templar', 206, 424], ['lancer', 262, 462], ['archer', 160, 384], ['archer', 182, 452]];
   const BRUNO = { x: 244, y: 404 };
   const ENTRAN = [[880, 140], [760, 112], [470, 64], [870, 252], [620, 72], [300, 64]];
   const SUR = [198, 520];
   const LLEGADA = { x: 198, y: 496 };
-  const MEZCLA = [['orc', 62], ['orc_armored', 20], ['orc_elite', 12], ['orc_rider', 6]];
+  const MEZCLA = [['orc', 54], ['orc_armored', 20], ['orc_elite', 12], ['orc_rider', 14]];   // (v4, nota 49) más jinetes orcos
   const azar = (a, b) => a + Math.random() * (b - a);
   const uno = l => l[Math.floor(Math.random() * l.length)];
   const vivo = e => e && e.active && !e.isDead;
@@ -65,7 +76,7 @@
         if (a && g && g.id === f.id) {
           a.actors = a.actors || [];
           g.soldados.forEach(([t, x, y]) => a.actors.push(soldado(t, x, y)));
-          a.actors.push(Object.assign(soldado('knight', g.bruno.x, g.bruno.y), { lines: ['¡Mantengan la línea!', '¡Por el Rey y por el Roble!', '¡No retrocedan!'] }));
+          a.actors.push(Object.assign(soldado('knight', g.bruno.x, g.bruno.y), { lines: ['¡Mantengan la línea!', '¡Por el Rey y por Valcairn!', '¡No retrocedan!'] }));
         }
       } catch (e) { console.warn('[batalla]', e); }
       return r;
@@ -73,7 +84,8 @@
   };
   FRENTES.forEach(envolver);
   function soldado(g, x, y) {
-    return { type: 'walker', _ckBatalla: true, key: 'g_' + g + '_idle', idle: 'g_' + g + '_idle', walk: 'g_' + g + '_walk', scale: ESCALA_SOLDADO, speed: 30,
+    // (v5, nota 48) parados con los pies (oy 0.61), no con el borde de abajo del cuadro
+    return { type: 'walker', _ckBatalla: true, key: 'g_' + g + '_idle', idle: 'g_' + g + '_idle', walk: 'g_' + g + '_walk', scale: ESCALA_SOLDADO, speed: 30, ox: 0.5, oy: 0.61,
       pts: [[x, y, 600000], [x + 1, y, 600000]], lines: ['¡Por el Rey!', '¡Son demasiados!', '¡Aguanten!', '¡Otro más!'] };
   }
   const brunoDe = S => ((S.currentInterior.area.actors) || []).find(t => t.sprite && t.sprite.active && t.sprite.texture && t.sprite.texture.key === 'g_knight_idle');
@@ -82,10 +94,10 @@
   const refuerzo = (S, g, px, py) => {
     const a = S.currentInterior.area, sur = F(S).sur, x = a.x + sur[0] + azar(-14, 14), y = a.y + sur[1];
     const key = 'g_' + g + '_idle'; if (!S.textures.exists(key)) return;
-    const sp = S.add.sprite(x, y, key).setOrigin(0.5, 1).setScale(ESCALA_SOLDADO).setDepth(y);
+    const sp = S.add.sprite(x, y, key).setOrigin(0.5, 0.61).setScale(ESCALA_SOLDADO).setDepth(y);   // (v5, nota 48) con los pies
     if (S.anims.exists(key)) sp.play(key);
     const act = { type: 'walker', sprite: sp, pts: [[a.x + px, a.y + py, 600000], [a.x + px + 1, a.y + py, 600000]], i: 0, wait: 0, speed: 30,
-      idle: key, walk: 'g_' + g + '_walk', lines: ['¡Llegamos!', '¡Refuerzos del Roble!'], talkAt: 0, moving: false, role: S.actorRole(key), hp: 5, maxHp: 5 };
+      idle: key, walk: 'g_' + g + '_walk', lines: ['¡Llegamos!', '¡Refuerzos de Valcairn!'], talkAt: 0, moving: false, role: S.actorRole(key), hp: 5, maxHp: 5 };
     a.actors.push(act);
     if (Array.isArray(S.currentInterior.objects)) S.currentInterior.objects.push(sp);
     if (S._ckBat) S._ckBat.extra.push(sp);
@@ -181,7 +193,9 @@
           S.time.delayedCall(400, () => { try { S.cameras.main.resetFX(); S.cameras.main.fadeIn(600, 0, 0, 0); } catch (e) {} });
           S.time.delayedCall(2600, () => {
             S.createFloatingText(S.player.x, S.player.y - 56, 'LA LÍNEA RESISTIÓ · ' + b.n + ' ORCOS', 0xfde68a);
-            if (S.openDialog) S.openDialog('Soldado del Roble', [
+            // (v3, 24/11) con ck_lobo_medallon.js el héroe va con los soldados que llevan a Bruno al castillo (la enfermería)
+            if (window.CK_LOBO && CK_LOBO.trasBatalla) { try { if (CK_LOBO.trasBatalla(S)) return; } catch (e) { console.warn('[batalla]', e); } }
+            if (S.openDialog) S.openDialog('Soldado de Valcairn', [
               'Lo sacamos a tiempo. El Capitán va a vivir… pero esa flecha negra no era orca: era de ballesta, de las nuestras.',
               'Nos llevamos a Bruno al castillo. Él dijo que vos sigas: que busques a Mira en el Pueblo Orco, al este.',
               'Y que tengas cuidado con el del escudo. Ese no pelea como los demás.'
@@ -272,7 +286,8 @@
           const br = aqui(S) && brunoDe(S);
           if (!br || !activa(S) || S._ckEscena) return;
           globo(S, br.sprite, fr.llega ? fr.llega(b, primera) : (b.n ? '¡Volviste! ¡Siguen bajando, a la línea!' : '¡Llegaste justo! ¡Bajan del norte! ¡Formen la línea, por el Rey!'), 3000);
-          if (primera) { son('ck_cuerno_orco', 0.8); S.cameras.main.shake(400, 0.004); }
+          // (v4, nota 47: "el grito es como de orco, tiene que ser de humano") la línea de Bruno grita al llegar
+          if (primera) { son('ck_grito_humano', 0.75); S.cameras.main.shake(400, 0.004); }
         });
       }
       const B2 = S._ckBat;
@@ -312,7 +327,7 @@
       const br = brunoDe(S);
       if (br) {
         if (!B2.nombre || !B2.nombre.active) B2.nombre = S.add.text(0, 0, 'Capitán Bruno', { fontFamily: "'CK Grenze', serif", fontSize: '11px', fontStyle: 'bold', color: '#bfdbfe', stroke: '#0b111c', strokeThickness: 3 }).setOrigin(0.5).setDepth(30000);
-        B2.nombre.setPosition(br.sprite.x, br.sprite.y - br.sprite.displayHeight * 0.62);
+        B2.nombre.setPosition(br.sprite.x, br.sprite.y - br.sprite.displayHeight * 0.46);   // (v5) parado con los pies
       }
     } catch (e) { if (!P._ckBatAv) { P._ckBatAv = 1; console.warn('[batalla]', e); } }
     return r;

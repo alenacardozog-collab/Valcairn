@@ -26,7 +26,9 @@
     // (12/11 tarde) voces nuevas de ElevenLabs (ck_f_*.mp3); los sonidos viejos quedan de reserva si falta el archivo
     orco: (v, e) => (e && /elite|warlord|campeon/.test(e.type) && Math.random() < 0.4 ? son('ck_f_orco_grito', 0.42 * v, { rate: R(0.92, 1.05), minGap: 1500 })
       : son('ck_f_orco_grunido', 0.4 * v, { rate: R(0.88, 1.1), minGap: 900 })) || son('orc_attack', 0.34 * v, { rate: R(0.62, 0.8) }),
-    oso: (v) => son('ck_f_oso_grunido', 0.46 * v, { rate: R(0.88, 1.05), minGap: 900 }) || son('beast_growl', 0.42 * v, { rate: R(0.5, 0.65) }),
+    // (v3, nota 25) Garra Negra resopla y gruñe con su voz (ck_garra_bufido), no con la de los osos de siempre
+    oso: (v, e) => (e && e.type === 'werebear_jefe' && son('ck_garra_bufido', Math.min(1, 0.7 * v), { rate: R(0.9, 1.02), minGap: 1500 }))
+      || son('ck_f_oso_grunido', 0.46 * v, { rate: R(0.88, 1.05), minGap: 900 }) || son('beast_growl', 0.42 * v, { rate: R(0.5, 0.65) }),
     hueso: (v) => son('ck_f_huesos', 0.32 * v, { rate: R(0.9, 1.15), minGap: 600 }) || son('bone_hit', 0.22 * v, { rate: R(1.5, 1.8) }),
     lobo: (v) => (Math.random() < 0.15 ? son('warg_howl', 0.22 * v, { rate: R(0.9, 1.1), minGap: 4000 }) : son('ck_f_lobo', 0.36 * v, { rate: R(0.95, 1.12), minGap: 900 })),
     nigro: (v) => son('ck_f_nigro', 0.3 * v, { rate: R(0.9, 1.05), minGap: 2500 }) || son('necro_cast', 0.2 * v, { rate: R(0.45, 0.55) })
@@ -35,6 +37,12 @@
   const piso = (S, e) => (window.CK_FOLEY && CK_FOLEY.piso ? CK_FOLEY.piso(S, e.x, e.y + 20) : 'dirt');
   const PASO = (S, e, v, par) => {
     const pesado = PESADO[e.type], arm = ARMADURA[e.type];
+    // (25/11, v3, notas 21 y 25 del dueño: "faltan las pisadas de Garra Negra"; "hacer énfasis en sus sonidos") Garra Negra pisa
+    // con su propia pisada (ck_garra_paso: golpe grave con las garras raspando la piedra), más fuerte que un oso cualquiera
+    if (e.type === 'werebear_jefe' && son('ck_garra_paso', Math.min(1, 0.75 * v), { rate: R(0.9, 1.05), minGap: 300 })) {
+      if (par) son('ck_f_paso_jefe', 0.3 * v, { rate: R(0.92, 1.06), minGap: 250 });
+      return;
+    }
     if (pesado) {
       son('ck_f_paso_pesado', 0.5 * v, { rate: R(0.9, 1.1) }) || son(PISO[piso(S, e)] || 'step_dirt1', 0.55 * v, { rate: R(0.55, 0.65) });
       if (JEFE[e.type] && par) son('ck_f_paso_jefe', 0.34 * v, { rate: R(0.92, 1.06), minGap: 250 });

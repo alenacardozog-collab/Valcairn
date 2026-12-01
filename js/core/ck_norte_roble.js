@@ -14,12 +14,21 @@
      adelante) lo tienen abierto.
    La emboscada de los vecinos, ahora en el Norte del Roble, está en ck_brumavieja.js v2.
    Va después de ck_desaparecidos.js, ck_historia.js y ck_zona_brumavieja.js. Borrar su línea de index.html deja el paso 3
-   como antes y el portón abierto. */
+   como antes y el portón abierto.
+   (25/11, v2, nota 3 del dueño: "centrá más el candado y que el color empate bien con la puerta"): la cadena y el candado
+   van en el medio del portón, donde se juntan las dos hojas (30 px más a la izquierda), y el candado es de hierro viejo
+   (gris oscuro con su brillo y el ojo de la llave), no dorado.
+   (29/11, v3, nota 5 de notas_para_corregir (9).json: "la emboscada viene antes de que nos adentremos al bosque; están
+   invertidos los eventos: cuando venimos acá y exploramos están los aldeanos, pero raros… cuando tenemos la llave y volvemos
+   sucede la emboscada, y luego nos adentramos"): en las partidas nuevas el portón se abre con la llave del Rey Y después
+   de la emboscada del cruce (ck_brumavieja.js v3). Con la llave y sin la emboscada: "Tenés la llave… pero los vecinos del
+   cruce no te sacan los ojos de encima". Si ya estaba abierto en la partida, queda abierto. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof STORY_NPCS === 'undefined') return;
   const P = MainGameScene.prototype;
   const ZN = 'ed_norte_del_roble.main', SALON = 'ed_salon_del_trono_3.main';
   const PORTON = { x: 743, y: 88, salida: 'zb_bosque' };          // el portón (arriba del puente) y su salida
+  const CAD_DX = -30;                                              // (v2) la cadena, en el medio de las dos hojas
   const st = S => (S && S._gameMode === 'campaign' && S.story) || null;
   const fl = s => (s.flags = s.flags || {});
   const zona = S => (S && S.currentZoneKey && S.currentZoneKey()) || '';
@@ -30,6 +39,8 @@
   const reyPendiente = s => nueva(s) && s.step === 3 && !fl(s).h && !fl(s).rey_norte;
   /** El portón del norte se puede pasar. */
   const abierto = s => !s || !nueva(s) || !!fl(s).rey_norte || !!fl(s).h || s.step >= 4 || !!(s.flags && s.flags.c2) || LIBRE();
+  /** (29/11, v3) Se cruza al Bosque: con el permiso del Rey y, en las partidas nuevas, después de la emboscada del cruce. */
+  const cruzable = s => abierto(s) && (!s || !nueva(s) || !!fl(s).bruma_noche || (s.step || 0) >= 5 || !!(s.flags && s.flags.c2) || LIBRE());
 
   // ------------------------------------------------------------------ lo que dicen
   const REY = STORY_NPCS.find(n => n.id === 'king'), CAP = STORY_NPCS.find(n => n.id === 'captain');
@@ -125,7 +136,7 @@
   // ------------------------------------------------------------------ el portón: cadena y candado
   const dibujarCadena = S => {
     const a = S.currentInterior && S.currentInterior.area; if (!a || S._ckNrCad) return;
-    const x = a.x + PORTON.x, y = a.y + PORTON.y, g = S.add.graphics().setDepth(y + 40);
+    const x = a.x + PORTON.x + CAD_DX, y = a.y + PORTON.y, g = S.add.graphics().setDepth(y + 40);
     // dos vueltas de cadena cruzando las hojas y el candado en el medio
     const eslabones = (x0, y0, x1, y1) => {
       const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 7);
@@ -138,10 +149,13 @@
     eslabones(x - 44, y - 22, x + 44, y - 18);
     eslabones(x - 44, y - 8, x + 44, y - 12);
     const c = S.add.container(x, y - 6).setDepth(y + 41);
-    const arco = S.add.graphics(); arco.lineStyle(3, 0x1b1b1f, 1); arco.strokeCircle(0, -7, 5); arco.lineStyle(1.5, 0xb8bcc8, 1); arco.strokeCircle(0, -7, 5);
-    const cuerpo = S.add.rectangle(0, 0, 14, 12, 0xc9a227).setStrokeStyle(2, 0x3b2a05);
-    const ojo = S.add.rectangle(0, 1, 2, 4, 0x3b2a05);
-    c.add([arco, cuerpo, ojo]);
+    const arco = S.add.graphics(); arco.lineStyle(3, 0x1b1b1f, 1); arco.strokeCircle(0, -7, 5); arco.lineStyle(1.5, 0x8d8f98, 1); arco.strokeCircle(0, -7, 5);
+    // (v2) de hierro viejo, como los herrajes del portón
+    const cuerpo = S.add.rectangle(0, 0, 14, 12, 0x4d4a47).setStrokeStyle(2, 0x17161a);
+    const brillo = S.add.rectangle(-3, -3, 6, 2, 0x86817a);
+    const oxido = S.add.rectangle(3, 4, 4, 2, 0x5e4433);
+    const ojo = S.add.rectangle(0, 1, 2, 4, 0x0f0f12);
+    c.add([arco, cuerpo, brillo, oxido, ojo]);
     S._ckNrCad = { g, c };
     (S.currentInterior.objects = S.currentInterior.objects || []).push(g, c);
   };
@@ -157,7 +171,7 @@
     if (!S.player || !S.currentInterior) return;
     if (fl(s).norte_abierto) { if (S._ckNrCad) quitarCadena(S, false); return; }
     if (!S._ckNrCad) dibujarCadena(S);
-    if (!abierto(s) || S._ckEscena || S.dialogOpen) return;
+    if (!cruzable(s) || S._ckEscena || S.dialogOpen) return;
     const a = S.currentInterior.area, b = S.player.body, px = b ? b.center.x : S.player.x, py = b ? b.bottom : S.player.y;
     if (Math.hypot(px - (a.x + PORTON.x), py - (a.y + PORTON.y + 20)) < 70) {
       fl(s).norte_abierto = true; S.saveStory && S.saveStory();
@@ -176,10 +190,12 @@
   P.switchInteriorArea = function (nombre) {
     try {
       const s = st(this);
-      if (nombre === PORTON.salida && s && !abierto(s) && !this._doorTransition && zona(this) === ZN) {
+      if (nombre === PORTON.salida && s && !fl(s).norte_abierto && !cruzable(s) && !this._doorTransition && zona(this) === ZN) {
         if (!this._ckNrAviso || this.time.now - this._ckNrAviso > 2200) {
           this._ckNrAviso = this.time.now;
-          this.createFloatingText(this.player.x, this.player.y - 50, 'El portón del norte está cerrado con llave. Sin el permiso del Rey, nadie pasa', 0xfca5a5);
+          this.createFloatingText(this.player.x, this.player.y - 50, abierto(s)
+            ? 'Tenés la llave… pero los vecinos del cruce no te sacan los ojos de encima. Primero, averiguá qué les pasa'
+            : 'El portón del norte está cerrado con llave. Sin el permiso del Rey, nadie pasa', 0xfca5a5);
           son('door_locked', 0.6);
         }
         if (this.player.body) this.player.body.reset(this.player.x, this.player.y + 18);
@@ -189,5 +205,5 @@
     return sw0.apply(this, arguments);
   };
 
-  window.CK_NORTE_ROBLE = { PORTON, reyPendiente, abierto, LINEAS_REY };
+  window.CK_NORTE_ROBLE = { PORTON, reyPendiente, abierto, cruzable, LINEAS_REY };
 })();

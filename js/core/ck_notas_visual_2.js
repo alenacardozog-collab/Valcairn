@@ -48,6 +48,11 @@
         PX[k] = x; PY[k] = y; C2.set(mezcla(c, claro, 0.6), k * 3); C1.set(mezcla(c, claro, 0.3), k * 3); C0.set(mezcla(c, oscuro, 0.4), k * 3);
       });
       const key = 'ck_nv2_agua_' + zona.replace(/\W/g, '_') + '_' + d.tipo;
+      // (25/11, v2, nota 19: "en el Claro, al darle reintentar, se queda en negro la pantalla") al volver a entrar al mismo mapa
+      // (reintentar) el agua de la visita anterior seguía en pantalla con su textura borrada y el dibujo se rompía (pantalla
+      // negra). Primero se saca esa agua vieja, después se borra la textura
+      S.children.list.filter(o => o && o.texture && o.texture.key === key).forEach(o => { try { o.destroy(); } catch (e) {} });
+      if (A.objs) A.objs = A.objs.filter(o => !(o && o.texture && o.texture.key === key && !o.active));
       if (S.textures.exists(key)) S.textures.remove(key);
       const tex = S.textures.createCanvas(key, w, h), ctx = tex.getContext(), img = ctx.createImageData(w, h), D = img.data;
       const im = S.add.image(A.x + mx, A.y + my, key).setOrigin(0, 0).setScale(sx, sy).setDepth(suelo.depth + 0.016);

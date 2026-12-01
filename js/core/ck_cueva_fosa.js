@@ -43,7 +43,8 @@ window.CK_FOSA_ARTE = { rocas: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAH
   // ck_trampas_suelo.js: el techo agrietado del pasillo que baja y el derrumbe que cierra la sala de los cazadores
   const TRAMPAS = [
     { tipo: 'derrumbe', cajas: [[868, 498, 928, 600]] },
-    { tipo: 'barricada', id: 'derrumbe_cazadores', x: 888, y: 704, golpes: 6, choque: [808, 604, 64, 100], tex: 'ckfo_derrumbe', sinRota: true,
+    // (24/11, v5, nota 39: "acá tampoco deberíamos atravesar las piedras que rompemos") el choque cubre todo el derrumbe, hasta la pared
+    { tipo: 'barricada', id: 'derrumbe_cazadores', x: 888, y: 704, golpes: 6, choque: [808, 598, 132, 106], tex: 'ckfo_derrumbe', sinRota: true,
       astilla: 0x8d867c, msg: '¡Las piedras se vinieron abajo!' }
   ];
   // las trampas propias (coordenadas del mapa)

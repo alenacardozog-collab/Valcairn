@@ -12,6 +12,7 @@
      (el lore que falta) se enganche ahí sin tocar este archivo. También se despierta solo si la partida tiene
      story.flags.cap3_fin (la marca que va a poner el final del Capítulo 3).
    Probar: ?ck_monolito=despierto lo muestra despierto (sin guardar). Borrar la línea de index.html lo saca (y su pie). */
+/* (29/11) la piedra es más vieja que el reino (antes, "que el Roble"). */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_MONOLITO_ARTE) return;
   const P = MainGameScene.prototype, D = window.EDITOR_DATA || {}, ARTE = window.CK_MONOLITO_ARTE;
@@ -21,7 +22,7 @@
   const CERCA = 46;
   const vista = (/[?&]ck_monolito=(\w+)/.exec(location.search) || [])[1];
   const MIRAR = [
-    'Una piedra más vieja que el Roble. Tiene runas gastadas que nadie sabe leer.',
+    'Una piedra más vieja que el reino. Tiene runas gastadas que nadie sabe leer.',
     'Está fría, aunque el sol le da de lleno. Y no se oye ni un pájaro alrededor.',
     'Las marcas parecen apuntar al cielo. Mejor no tocarla… todavía.'
   ];

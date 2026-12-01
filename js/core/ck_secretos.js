@@ -5,11 +5,12 @@
    que no hay nada de interés").
    - SECRETOS: un punto chiquito en cada interior nuevo (el cartel "T · …" aparece sólo parado justo ahí, sin brillo ni marca).
      Dan monedas, una poción, curan, cuentan algo de la historia (el consejero que compra lanzas, el orco del escudo, las
-     torres de hielo, la noche de las luces) o despiertan algo. Cada uno una sola vez (story.flags.secretos), salvo el caldero.
+     la piedra del este, la noche de las luces) o despiertan algo. Cada uno una sola vez (story.flags.secretos), salvo el caldero.
    - ROMPIBLES: dos o tres vasijas, cajones u ollas en cada interior (el arte y el premio de ck_rompibles.js: se rompen de un
      golpe y a veces dan monedas, un corazón o una poción). No son trampas.
    - PUERTAS CERRADAS: T delante de las casas que no tienen interior: el héroe dice por qué no se entra.
    Va después de ck_mas_interiores.js. Borrar su línea de index.html lo saca. */
+/* (29/11) el espejo tapado muestra la piedra del este bajo un cielo rojo (antes, torres de hielo). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -29,7 +30,7 @@
       lineas: ['Detrás de una piedra floja, un relicario de plata con un hueso diminuto.', 'Grabado en la tapa: «San Roque, que curó la peste, cuidá a los que vengan después.»',
         'Sentís un calor en el pecho. Las heridas se cierran.'], curar: true, pocion: 1 },
     { id: 'casita_espejo', z: Z('casita_cerco_san_roque'), x: 374, y: 196, cartel: 'T · Correr el paño del espejo', titulo: 'El espejo tapado',
-      lineas: ['Corrés apenas el paño. Por un segundo, detrás de tu reflejo, ves torres blancas de hielo bajo un cielo verde.', 'Parpadeás. Es sólo tu cara.',
+      lineas: ['Corrés apenas el paño. Por un segundo, detrás de tu reflejo, ves una piedra negra bajo un cielo rojo. Late.', 'Parpadeás. Es sólo tu cara.',
         'Volvés a tapar el espejo. Ahora entendés por qué está tapado.'] },
     { id: 'granja_plata', z: Z('casa_granjeros_san_roque'), x: 252, y: 150, cartel: 'T · Revisar las bolsas', titulo: 'Entre las bolsas de grano',
       lineas: ['Entre las bolsas, un frasco con monedas de cobre: los ahorros de la familia.', 'Lo dejás donde estaba.', '(Un héroe también se mide por lo que no se lleva.)'], honradez: true },

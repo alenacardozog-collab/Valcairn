@@ -7,6 +7,7 @@
    - el Maestre Eloy pasa a la biblioteca nueva; el herrero, el jardinero, el sacerdote y el noble, a sus lugares nuevos;
    - luz de sala, eco y sonido de ambiente como los lugares viejos; zonas en el minimapa.
    Va fuera del bloque del Taller en index.html. Si un mapa no está, todo queda como antes. Borrar su línea en index.html lo apaga. */
+/* (29/11) el reino es Valcairn y la princesa, Elia; el libro de las Torres de Escarcha ahora es el del monolito del este. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype,
@@ -217,7 +218,7 @@
       { id: 'hogar', verbo: 'Calentarse en', n: 'el hogar', x: 326, y: 240, r: 28, accion: 'calentarse' },
       { id: 'ventana', verbo: 'Mirar por', n: 'la ventana', x: 332, y: 192, r: 22, accion: 'ventana' },
       { id: 'ropero', verbo: 'Revisar', n: 'el ropero', x: 122, y: 260, r: 20, accion: 'texto',
-        lineas: ['Capas de armiño, botas de montar y una nota doblada:', '«Para el cumpleaños de Lía: una espada de madera. NO le digas a la Reina.»'] },
+        lineas: ['Capas de armiño, botas de montar y una nota doblada:', '«Para el cumpleaños de Elia: una espada de madera. NO le digas a la Reina.»'] },
       { id: 'armadura', verbo: 'Mirar', n: 'la armadura', x: 82, y: 258, r: 20, accion: 'texto',
         lineas: ['La armadura de la coronación del Rey Aldric.', 'Tiene una abolladura en el yelmo. Dicen que fue un dragón; el Rey dice que fue una puerta.'] },
       { id: 'tocador', verbo: 'Mirar', n: 'el espejo', x: 117, y: 323, r: 20, accion: 'texto',
@@ -239,17 +240,17 @@
     ]
   };
   const RELATOS = [
-    ['«Crónica del Roble»', 'La aldea nació alrededor de un roble que ningún hacha pudo talar. Todavía está ahí, cerca del pozo.'],
+    ['«Crónica de la Aldea del Roble»', 'La aldea nació alrededor de un roble que ningún hacha pudo talar. Todavía está ahí, cerca del pozo.'],
     ['«Bestiario del Norte»', 'El hombre lobo teme al fuego y a la plata. El hombre oso no teme a nada, pero se cansa rápido.'],
     ['«Tratado de esgrima»', 'Quien bloquea en el momento justo convierte el golpe del enemigo en su oportunidad.'],
-    ['«Las Torres de Escarcha»', 'Más allá del paso del norte hay torres de hielo que nadie construyó. Los viejos dicen que respiran.'],
+    ['«El monolito del este»', 'Una piedra más vieja que Valcairn, en un claro del este. Los viejos dicen que de noche late, como un corazón dormido.'],
     ['«Recetario de la cocina real»', 'Guiso del Rey: dos zanahorias, una cebolla, y que nadie le cuente al cocinero que el Rey odia el apio.']
   ];
   const libroDelAtril = s => {
     const p = window.CK_HISTORIA && window.CK_HISTORIA.parte(s);
     if (p === 'codice' || (s.step >= 7 && !(s.flags || {}).epilogo))
       return ['El libro está abierto en una página sobre los Códices perdidos:', '«Un Códice nunca se destruye: se guarda, se vigila y se teme.»'];
-    if (s.step >= 8) return ['Alguien marcó una página con una pluma de cuervo:', '«…y la niebla bajó de las Torres de Escarcha, como el aliento de algo que despierta.»'];
+    if (s.step >= 8) return ['Alguien marcó una página con una pluma de cuervo:', '«…tres llaves para la piedra: una de los muertos, una de los clanes y una que corre por las venas de los reyes.»'];
     if (p === 'eloy' || p === 'taberna' || p === 'ruy' || s.step === 3)
       return ['«Sobre la nigromancia»:', '«Requiere velas negras, sal gruesa y huesos. Quien la practica deja olor a cera y tierra removida.»'];
     return ['«Historia del reino»:', '«El Rey Aldric subió al trono el año de la gran helada, y desde entonces la niebla nunca pasó del monte.»'];
@@ -290,7 +291,7 @@
         : ['Notas del Maestre, con letra apurada:', '«Pendiente: ' + obj + '.»'], null, null);
     }
     if (o.accion === 'mapa') {
-      S.openDialog('Globo del reino', ['Girás el globo: el Roble, el castillo, Brumavieja… y al norte, nada más que blanco.'], () => {
+      S.openDialog('Globo del reino', ['Girás el globo: la Aldea del Roble, el castillo, Brumavieja, la Frontera… Valcairn entero en la palma de la mano.'], () => {
         if (window.CK_MINIMAPA && window.CK_MINIMAPA.abrir) S.time.delayedCall(250, () => window.CK_MINIMAPA.abrir());
       }, null);
       return;

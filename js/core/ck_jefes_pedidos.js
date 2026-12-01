@@ -325,7 +325,8 @@
     e.def = Object.assign({}, e.def, { cd: Math.round(e.def.cd * 0.6), speed: e.def.speed * 1.15 });
     anim(S, e, 'aullido', 'attack2'); sostener(S, e, 350);
     S.createFloatingText(e.x, e.y - 74, '¡GARRA NEGRA RUGE!', 0xfca5a5);
-    son('beast_growl', 1, { rate: 0.55 }); S.time.delayedCall(700, () => son('beast_growl', 0.8, { rate: 0.5 }));
+    // (25/11, v4, notas 21 y 25 del dueño: "el rugido de él, ponele otro más imponente") su rugido nuevo, grave y con eco
+    if (!son('ck_garra_rugido2', 1)) { son('beast_growl', 1, { rate: 0.55 }); S.time.delayedCall(700, () => son('beast_growl', 0.8, { rate: 0.5 })); }
     brillo(S, e, 0xff5a4a, MS);
     const F = FX();
     for (let i = 0; i < 5; i++) S.time.delayedCall(i * 420, () => {

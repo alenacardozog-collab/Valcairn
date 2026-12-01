@@ -3,6 +3,9 @@
    resumen de la partida (tiempo jugado, bestias vencidas, monedas, nivel y experiencia), los créditos y el adelanto del
    Capítulo 2. Se ve una sola vez por partida (story.flags.fin_visto); "Seguir jugando" la cierra y el mundo sigue abierto.
    El nombre del autor para los créditos va en AUTOR (abajo). Borrar la línea de index.html la saca. */
+/* (29/11) el adelanto del Capítulo 2 es la Frontera Orca (antes: "Las Torres de Escarcha · Próximamente"). */
+/* (29/11, v3) con ck_entre_capitulos.js (el interludio entre el Capítulo 1 y el 2) el adelanto ya no manda a ver al Rey: "la
+   princesa anda sola por San Roque" (el cartel de objetivo dice adónde ir). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -73,7 +76,7 @@
       <h2>Capítulo 1 completo</h2>
       <div class="sub">La niebla del norte retrocede… por ahora.</div>
       <div class="stats">${stat(duracion(jugado(S)), 'jugado')}${stat(f.bestias || S.kills || 0, 'bestias vencidas')}${stat(st.coins || 0, 'monedas')}${stat(st.level || 1, 'nivel')}${stat(st.xp || 0, 'experiencia')}</div>
-      <div class="prox"><b>Capítulo 2 · Las Torres de Escarcha</b><br>Más allá del paso helado, alguien volvió a encender las torres. Próximamente.</div>
+      <div class="prox" data-c2="1"><b>Capítulo 2 · La Frontera Orca</b><br>${window.CK_ENTRE_CAPITULOS ? 'La niebla se levantó… pero el reino no está en paz: en el este los clanes se mueven, y la princesa anda sola por San Roque.' : 'El Nigromante no era el único problema: los clanes orcos bajan por el este. Presentate ante el Rey.'}</div>
       <div class="cred">${CREDITOS.map(([a, b]) => (a ? `<i>${esc(a)}:</i> ` : '') + esc(b)).join('<br>')}</div>
       <button type="button">Seguir jugando</button></div>`;
     // dentro del contenedor del juego: si está en pantalla completa, lo de afuera no se ve

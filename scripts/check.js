@@ -25,7 +25,9 @@ const walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(e =>
 const dynamic = scripts.filter(exists).flatMap(s => [...read(s).matchAll(/document\.write\(\s*['"]<script src="([^"?]+)/g)].map(m => m[1]));
 // folders whose files a loaded script fetches by itself later, named as a 'js/.../' string (ck_carga_videos.js does this)
 const dynamicDirs = scripts.filter(exists).flatMap(s => [...read(s).matchAll(/['"](js\/[\w\/-]+\/)['"]/g)].map(m => m[1]));
-walk('js').forEach(f => { if (!scripts.includes(f) && !dynamic.includes(f) && !dynamicDirs.some(d => f.startsWith(d))) err(`${f} is not loaded by index.html (add its <script> or delete the file)`); });
+// (30/11) Valcairn.html is the version that gets shared: index.html plus ck_publicar.js and a local Phaser. What it loads counts too
+const valcairn = exists('Valcairn.html') ? [...read('Valcairn.html').matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]).filter(s => !/^https?:/.test(s)).map(s => s.split('?')[0]) : [];
+walk('js').forEach(f => { if (!scripts.includes(f) && !valcairn.includes(f) && !dynamic.includes(f) && !dynamicDirs.some(d => f.startsWith(d))) err(`${f} is not loaded by index.html (add its <script> or delete the file)`); });
 const order = (a, b, why) => { const i = scripts.findIndex(s => a.test(s)), j = scripts.findIndex(s => b.test(s)); if (i > -1 && j > -1 && i > j) err(`script order: ${why}`); };
 order(/maps\/data\//, /config\/world_constants/, 'js/maps/data/* must load before js/config/world_constants.js');
 order(/maps\/layout_kit/, /maps\/(interiors\/|castle|ruins)/, 'js/maps/layout_kit.js must load before the layouts');

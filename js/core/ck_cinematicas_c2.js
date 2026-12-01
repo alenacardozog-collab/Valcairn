@@ -12,6 +12,8 @@
      crece marca dónde caen y el golpe lastima a todos los que estén cerca (héroe, soldados y orcos).
    Gorvak se retira como siempre (ck_batalla_orca.js: "te espero en la arena"). Banderas en story.flags.batalla_orca: cin_s y
    cin_a (la escena ya se vio). Va después de ck_batalla_sendero.js. Borrar su línea de index.html deja las batallas como antes. */
+/* (29/11) los soldados son de Valcairn. (29/11, v4, nota 3 de notas_para_corregir (9).json) al arrancar la pelea del Sendero
+   suenan los dos ejércitos cargando (ck_ejercitos_carga.mp3, ElevenLabs). */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_BATALLA_ORCA || !window.CK_BATALLA_SENDERO) return;
   const P = MainGameScene.prototype, BO = window.CK_BATALLA_ORCA, BS = window.CK_BATALLA_SENDERO;
@@ -103,7 +105,7 @@
         await e.camara(S, br.sprite.x - area(S).x + 40, br.sprite.y - area(S).y - 20, 700);
         son('ck_paso_armadura', 0.5);
         await e.dialogo(S, 'Capitán Bruno', [
-          '¡Soldados del Roble! Del otro lado de esa grieta están los que quemaron nuestras caravanas y se llevaron a nuestra gente.',
+          '¡Soldados de Valcairn! Del otro lado de esa grieta están los que quemaron nuestras caravanas y se llevaron a nuestra gente.',
           'Nos dijeron que el Sendero no se cruza. Que los orcos son demasiados. Que volvamos a casa.',
           'Miren a su costado. Ése es su hermano. Hoy nadie retrocede un paso: ¡hoy cruzamos!'
         ], 'g_knight_idle');
@@ -134,7 +136,13 @@
     }).then(() => {
       soltar(S);
       // las escaleras (la escena de ck_batalla_sendero.js) y, al terminar, la horda pelea
-      const sigue = () => despertar(S, orcos);
+      // (29/11, nota 3 del dueño: "al empezar la pelea escuchamos gritos de batalla de ejércitos cargando") los dos ejércitos
+      // cargan a la vez: gritos de guerra, cuernos y la carrera (ck_ejercitos_carga.mp3), con la tierra que tiembla
+      const sigue = () => {
+        son('ck_ejercitos_carga', 0.95) || son('ck_orcos_carga', 0.9);
+        try { S.cameras.main.shake(900, 0.0035); } catch (e) {}
+        despertar(S, orcos);
+      };
       if (!(b.escaleras) && BS.tenderEscaleras && zona(S) === ZS) {
         BS.tenderEscaleras(S);
         const t0 = S.time.now, mira = S.time.addEvent({ delay: 200, loop: true, callback: () => {
@@ -243,6 +251,29 @@
         }
         gv.setFlipX(br ? br.sprite.x < gv.x : true);
         await e.globo(S, gv, '¡A ver qué tienen!', 1300, 70);
+      }
+      // (25/11, v2, nota 7 del dueño: "cuando Gorvak salta y empieza la batalla, los orcos de atrás embisten en grupo, con
+      // gritos de guerra de multitud orca") la horda arranca toda junta hacia la línea de Bruno: el grito de todos, el piso que
+      // tiembla y el polvo de la carrera; la pelea empieza en medio de la embestida
+      const vivos = orcos.filter(o => o && o.active);
+      if (vivos.length) {
+        await e.camara(S, 560, 255, 500);
+        son('ck_orcos_carga', 1) || son('ck_f_orco_grito', 0.9);
+        S.cameras.main.shake(1100, 0.004);
+        e.globo(S, vivos[Math.floor(vivos.length / 2)], '¡AL ATAQUE! ¡AAARGH!', 1300);
+        vivos.forEach((o, i) => {
+          if (S.anims.exists(o._ccTipo + '_walk')) { o.play(o._ccTipo + '_walk', true); o.anims.timeScale = 1.6; }
+          o.setFlipX(true);
+          const dx = -R(80, 120), dy = (GORVAK_FRENTE.y - o._ccMeta[1]) * 0.25;
+          S.tweens.add({ targets: o, x: o.x + dx, y: o.y + dy, duration: 1000, delay: i * 35, ease: 'Quad.easeIn',
+            onUpdate: () => o.setDepth(o.y + 26), onComplete: () => { if (o.active) o.anims.timeScale = 1; } });
+          for (let k = 0; k < 3; k++) S.time.delayedCall(i * 35 + 250 + k * 250, () => {
+            if (!o.active) return;
+            const d = S.add.circle(o.x + R(4, 12), o.y + 24, R(3, 6), 0xb8a07a, 0.55).setDepth(o.y + 25);
+            S.tweens.add({ targets: d, x: d.x + R(8, 20), y: d.y - R(3, 8), scale: 2, alpha: 0, duration: 520, onComplete: () => d.destroy() });
+          });
+        });
+        await e.esperar(1050);
       }
     }).then(() => pelea()).catch(() => pelea());
     const pelea = () => {

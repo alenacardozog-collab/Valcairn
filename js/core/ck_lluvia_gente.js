@@ -5,7 +5,10 @@
      los que se quedan afuera comentan. Mientras llueve no salen; cuando para, van saliendo de a uno y alguno lo festeja.
    - Con lluvia, tormenta o nieve, la gente que anda cerca del héroe (aldeanos, guardias del castillo, el cura, la gente de
      los mapas del Taller) tira un comentario cada tanto. Los soldados se quejan a su manera.
-   Usa ck_vida.js (rutinas: irA, puertaDe) y ck_escenas.js (globitos). Borrar la línea de index.html lo saca. */
+   Usa ck_vida.js (rutinas: irA, puertaDe) y ck_escenas.js (globitos). Borrar la línea de index.html lo saca.
+   (25/11, v2, nota 14 del dueño en San Roque: "los diálogos de los NPC reaccionan al clima… pero salen al azar, no cuando
+   pasamos por un lado de ellos"): el comentario lo dice el que tenés AL LADO (a menos de 70 px), cuando pasás junto a él; cada
+   uno, como mucho una vez por minuto, y entre uno y otro al menos 6 s. Antes hablaba uno cualquiera a 240 px cada 14-26 s. */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_ESCENA) return;
   const P = MainGameScene.prototype;
@@ -69,11 +72,20 @@
   // ------------------------------------------------------------------ comentarios al pasar (en cualquier mapa de afuera)
   const SOLDADO = /^g_(knight|templar|lancer|axeman|archer)_/, GENTE = /^(g_priest_|npc\d+_villager)/;
   const comentar = (S, c) => {
-    if (!afuera(S) || !S.player || S.dialogOpen) return;
-    const p = S.player, cerca = S.children.list.filter(o => o.type === 'Sprite' && o.active && o.visible && o.alpha > 0.5 &&
-      (SOLDADO.test(o.texture.key) || GENTE.test(o.texture.key)) && Phaser.Math.Distance.Between(o.x, o.y, p.x, p.y) < 240);
-    if (!cerca.length) return;
-    const sp = UNO(cerca), sold = SOLDADO.test(sp.texture.key);
+    if (!afuera(S) || !S.player || S.dialogOpen || S._ckEscena) return;
+    const now = S.time.now; if (now < (S._ckLgProx || 0)) return;
+    const p = S.player, b = p.body, px = b ? b.center.x : p.x, py = b ? b.bottom : p.y;
+    // (v2) el que está al lado del héroe (por los pies), y que no haya hablado hace poco
+    let sp = null, dm = 70;
+    S.children.list.forEach(o => {
+      if (o.type !== 'Sprite' || !o.active || !o.visible || o.alpha < 0.5 || !o.texture || !(SOLDADO.test(o.texture.key) || GENTE.test(o.texture.key))) return;
+      if (now - (o._ckLgDijo || -1e9) < 60000) return;
+      const d = Phaser.Math.Distance.Between(o.x, o.y + (o.displayHeight || 0) * (1 - (o.originY || 0.5)) * 0.2, px, py);
+      if (d < dm) { dm = d; sp = o; }
+    });
+    if (!sp) return;
+    sp._ckLgDijo = now; S._ckLgProx = now + 6000;
+    const sold = SOLDADO.test(sp.texture.key);
     const l = c === 'nieve' ? (sold ? DICHOS.soldNieve : DICHOS.nieve) : c === 'tormenta' ? (sold ? DICHOS.soldTormenta : DICHOS.tormenta) : sold ? DICHOS.soldLluvia : DICHOS.queda;
     globo(S, sp, UNO(l));
   };
@@ -84,17 +96,12 @@
     try {
       if (this._gameMode !== 'campaign' || !this.story || this.isGamePaused) return r;
       this._ckLgT = (this._ckLgT || 0) + (delta || 16);
-      if (this._ckLgT < 1000) return r;
+      if (this._ckLgT < 250) return r;
       this._ckLgT = 0;
       const c = clima(), antes = this._ckLgC;
       aldea(this, c, antes === undefined ? c : antes);
       this._ckLgC = c;
-      if (/lluvia|tormenta|nieve/.test(c)) {
-        if (!this._ckLgProx || this.time.now > this._ckLgProx) {
-          if (this._ckLgProx) comentar(this, c);
-          this._ckLgProx = this.time.now + azar(14000, 26000);
-        }
-      } else this._ckLgProx = 0;
+      if (/lluvia|tormenta|nieve/.test(c)) comentar(this, c);           // (v2) cuando pasás al lado de alguien
     } catch (e) { if (!P._ckLgAv) { P._ckLgAv = 1; console.warn('[lluvia_gente]', e); } }
     return r;
   };

@@ -28,7 +28,17 @@
    - 134 "aca aparecen golems de infierno enemigos": los GÓLEMS DEL INFIERNO (PixelLab) salen de las grietas junto al
      cristal del criadero; uno más cuida la Runa de la Luz.
    Va después de ck_mazmorra_sello.js (y su arte) y de ck_mazmorra_final_arte.js. Borrar su línea de index.html vuelve a
-   la mazmorra de antes (los dos obeliscos abren el portón). */
+   la mazmorra de antes (los dos obeliscos abren el portón). (29/11, v4, pedido del dueño: "quitá lo de las runas por descifrar, el cartel que sale a veces no lo entiendo mucho para qué
+   sirve"): las tres runas de la historia (Hueso, Sangre, Pilar) ya no se descifran ni sale el cartel "Una runa por
+   descifrar": se suman solas, sin aviso, apenas pasa lo de la historia (el cristal verde, el rojo, las notas de Eloy). En el
+   portón se encienden como las demás; con T en el portón dice "llega sola con la historia" para las que faltan. */
+/* (30/11, v5, notas 7, 8 y 9 de notas_para_corregir (11).json): la pieza de la espada que se lleva va justo arriba de la
+   cabeza; la fragua más clara (pedestales al medio del piso, más separados y con más luz, piezas más grandes, el grabado de la
+   espada arriba de ellos, grande y brillante sobre una losa oscura); y el portal de la llegada tarda en abrirse (una chispa, la luz que
+   se junta y tres tirones) antes de escupir al héroe. */
+/* (30/11, v5, pregunta del dueño en la mazmorra: "¿qué runa me falta acá?", la del Hueso): llegaba sólo con el cristal verde
+   guardado, y las partidas armadas con F4 (o viejas) que pasaron el Capítulo 1 no lo tenían. Ahora también llega si el
+   Nigromante ya cayó o si la historia ya está en el Capítulo 2 o el 3 (o entre los dos). */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_MAZMORRA || !window.CK_MAZMORRA._t) return;
   const P = MainGameScene.prototype, MZ = window.CK_MAZMORRA, T = MZ._t, Z = MZ.Z;
@@ -42,6 +52,15 @@
   const R = (a, b) => a + Math.random() * (b - a);
   const vivo = e => e && e.active && !e.isDead;
   const pies = S => ({ x: S.player.body ? S.player.body.center.x : S.player.x, y: S.player.body ? S.player.body.bottom : S.player.y });
+  // (v5, nota 7 de notas_para_corregir (11).json: "lo que tomemos sale sobre nuestra cabeza, no muy alejado del sprite") el
+  // borde de arriba de la cabeza del héroe, medido en su dibujo (ck_flecha_heroe.js); si no está, una medida fija desde los pies
+  const cabeza = S => {
+    const p = S.player, f = pies(S), FH = window.CK_FLECHA_HEROE;
+    let y = null, x = f.x;
+    try { const fila = FH && FH.cabeza ? FH.cabeza(S) : null; if (fila !== null && fila !== undefined) y = p.y - (p.displayOriginY - fila) * p.scaleY; if (FH && FH.medioX) x = FH.medioX(S, f); } catch (e) {}
+    if (y === null) y = f.y - 30 * Math.abs(p.scaleY || 1.2) / 1.2;
+    return { x, y };
+  };
   const E = () => window.CK_ESCENA;
   const libre = () => !!(window.CK_LIBRE && CK_LIBRE());
   const runas = S => { const s = S && S.story; if (!s) return {}; s.flags = s.flags || {}; return (s.flags.runas = s.flags.runas || {}); };
@@ -70,7 +89,7 @@
   const BARRAS = [685, 695, 706, 716, 728, 738, 750], BARRA_Y = 403, PORTON = { x: 719, y: 440 };
   // las tres de la historia: cuándo se pueden descifrar y qué dice la pista
   const MISION = {
-    hueso: { puede: f => !!(f.cristales && f.cristales.verde), fuente: 'Del Libro del Sello',
+    hueso: { puede: f => !!((f.cristales && f.cristales.verde) || f.boss_necromancer || f.epilogo || (f.c2 || 0) >= 1 || (f.c3 || 0) >= 1 || (f.ic || 0) >= 1), fuente: 'Del Libro del Sello',   // (30/11, v5) o si ya pasó el Capítulo 1
       cita: '«Lo que el hueso guarda, el hueso lo cierra con la marca de la espina: una línea derecha y, pegada a su costado, una punta que muerde.»' },
     sangre: { puede: f => !!(f.cristales && f.cristales.rojo), fuente: 'Las últimas palabras de Grushak y el cristal rojo',
       cita: '«Su sangre… abre lo que está cerrado.» Adentro del cristal rojo se ve una marca: un tronco que se abre en dos ramas hacia arriba, como manos que piden.' },
@@ -249,7 +268,11 @@
   // ================================================================== la fragua: la espada de los pedestales
   const PIEZAS = ['pomo', 'mango', 'guarda', 'hoja'];
   const NOMBRE = { pomo: 'el pomo', mango: 'el mango', guarda: 'la guarda', hoja: 'la hoja' };
-  const PED = [[1040, 600], [1084, 600], [1128, 600], [1172, 600]];
+  // (30/11, v5, nota 8 de notas_para_corregir (11).json: "esta parte ubicala mejor, no se entiende mucho; dejá los diseños pero
+  // ubicalos bien y resaltá más las cosas para que se vea"): los pedestales bajan al medio del piso libre de la fragua, más
+  // separados, y el grabado de la espada queda arriba de ellos, más grande y brillante, sobre una losa oscura
+  const PED = [[1052, 626], [1102, 626], [1152, 626], [1202, 626]];
+  const GRABADO_Y = 570;                                    // (arriba de los pedestales: abajo está el yunque)
   const INICIO = ['guarda', 'hoja', 'pomo', 'mango'];
   const REJA_F = [1150, 484, 70, 14];
   const texFragua = S => {
@@ -281,12 +304,14 @@
     const Fo = F.forja;
     if (F.fragua) Fo.p = PIEZAS.slice(), Fo.ok = [1, 1, 1, 1], Fo.lleva = null;
     // el grabado del piso: la espada entera, una parte debajo de cada pedestal
+    const losa = S.add.graphics().setDepth(a.y + 7.7);
     const gr = S.add.graphics().setDepth(a.y + 7.8).setBlendMode(ADD());
-    M.objs.push(gr); U.grabado = gr;
+    M.objs.push(losa, gr); U.grabado = gr; U.losa = losa;
     U.ped = PED.map(([x, y], i) => {
       const base = S.add.image(a.x + x, a.y + y, 'ckmzf_ped').setOrigin(0.5, 1).setDepth(a.y + y);
-      const halo = S.add.image(a.x + x, a.y + y - 16, 'ckmz_halo').setTint(0xffb050).setBlendMode(ADD()).setScale(0.55, 0.4).setDepth(a.y + y - 0.5).setAlpha(Fo.ok[i] ? 0.6 : 0.28);   // un poco de luz: que se vean las piezas en la penumbra
-      const pz = S.add.image(a.x + x, a.y + y - 26, 'ckmzf_' + (Fo.p[i] || 'pomo')).setDepth(a.y + y + 0.5).setVisible(!!Fo.p[i]);
+      const halo = S.add.image(a.x + x, a.y + y - 16, 'ckmz_halo').setTint(0xffb050).setBlendMode(ADD()).setScale(0.8, 0.6).setDepth(a.y + y - 0.5).setAlpha(Fo.ok[i] ? 0.85 : 0.5);   // (v5) más luz: que se vean las piezas en la penumbra
+      const pz = S.add.image(a.x + x, a.y + y - 28, 'ckmzf_' + (Fo.p[i] || 'pomo')).setScale(1.5).setDepth(a.y + y + 0.5).setVisible(!!Fo.p[i]);
+      S.tweens.add({ targets: halo, alpha: { from: halo.alpha, to: halo.alpha * 0.6 }, duration: 900 + i * 70, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       const z = S.add.zone(a.x + x, a.y + y - 5, 22, 10); S.physics.add.existing(z, true); S.interiorObstacles.add(z);
       S.tweens.add({ targets: pz, y: pz.y - 2, duration: 1100 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       M.objs.push(base, halo, pz, z);
@@ -308,12 +333,15 @@
   const pintarGrabado = S => {
     const M = S._mz, U = M._ru, a = M.a, Fo = fl(S).forja, g = U.grabado; if (!g || !Fo) return;
     g.clear();
-    const y = a.y + 618, X = PED.map(p => a.x + p[0]);
-    const tramo = (i, fn) => { g.lineStyle(1.5, 0xffc860, Fo.ok[i] ? 0.85 : 0.22); fn(); };
-    tramo(0, () => g.strokeCircle(X[0], y, 5));
-    tramo(1, () => { g.strokeRect(X[0] + 6, y - 2, X[2] - X[0] - 10, 4); });
-    tramo(2, () => { g.lineBetween(X[2] - 2, y - 9, X[2] - 2, y + 9); g.lineBetween(X[2] + 2, y - 9, X[2] + 2, y + 9); });
-    tramo(3, () => { g.beginPath(); g.moveTo(X[2] + 4, y - 3); g.lineTo(X[3] + 26, y - 3); g.lineTo(X[3] + 34, y); g.lineTo(X[3] + 26, y + 3); g.lineTo(X[2] + 4, y + 3); g.strokePath(); });
+    const y = a.y + GRABADO_Y, X = PED.map(p => a.x + p[0]);
+    // (v5) la losa oscura debajo del grabado (que se recorte contra el piso) y el grabado más grande y brillante
+    const L = U.losa;
+    if (L) { L.clear(); L.fillStyle(0x0a0606, 0.55).fillRoundedRect(X[0] - 18, y - 16, X[3] - X[0] + 52, 32, 6); L.lineStyle(1, 0x5a3a20, 0.7).strokeRoundedRect(X[0] - 18, y - 16, X[3] - X[0] + 52, 32, 6); }
+    const tramo = (i, fn) => { g.lineStyle(2.5, 0xffc860, Fo.ok[i] ? 1 : 0.42); fn(); };
+    tramo(0, () => g.strokeCircle(X[0], y, 7));
+    tramo(1, () => { g.strokeRect(X[0] + 8, y - 3, X[2] - X[0] - 14, 6); });
+    tramo(2, () => { g.lineBetween(X[2] - 3, y - 12, X[2] - 3, y + 12); g.lineBetween(X[2] + 3, y - 12, X[2] + 3, y + 12); });
+    tramo(3, () => { g.beginPath(); g.moveTo(X[2] + 6, y - 4); g.lineTo(X[3] + 20, y - 4); g.lineTo(X[3] + 30, y); g.lineTo(X[3] + 20, y + 4); g.lineTo(X[2] + 6, y + 4); g.strokePath(); });
   };
   const pedestalCerca = S => {
     const M = S._mz, U = M && M._ru; if (!U || !U.ped) return null;
@@ -522,9 +550,25 @@
     const correr = () => es.correr(S, async () => {
       S.player.setAlpha(0);
       await es.camara(S, PT.x, PT.y - 10, 300);
+      // (30/11, v5, nota 9 de notas_para_corregir (11).json: "que tarde en crearse el portal") primero una chispa que tiembla,
+      // la luz que se junta y el portal que se abre en tres tirones; recién después escupe al héroe
+      son('ck_portal_abre', 0.5, { rate: 1.5 });
+      S.cameras.main.shake(500, 0.002);
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 12; j++) {
+          const an = R(0, Math.PI * 2), d = R(50, 110);
+          const q = S.add.rectangle(px + Math.cos(an) * d, py + Math.sin(an) * d * 0.55, 3, 3, 0xfff0c0, 1).setDepth(a.y + 642).setBlendMode(ADD());
+          S.tweens.add({ targets: q, x: px, y: py, duration: R(420, 760), ease: 'Quad.easeIn', onComplete: () => q.destroy() });
+        }
+        son('heal', 0.35 + i * 0.1, { rate: 0.6 + i * 0.15 });
+        await new Promise(r => S.tweens.add({ targets: k, r: 10 + i * 9, duration: 520, ease: 'Back.easeOut', onComplete: r }));
+        S.cameras.main.shake(260, 0.002 + i * 0.002);
+        await es.esperar(520);
+      }
       son('ck_portal_abre', 0.9);
       S.cameras.main.flash(500, 255, 240, 200);
-      await new Promise(r => S.tweens.add({ targets: k, r: 46, duration: 700, ease: 'Back.easeOut', onComplete: r }));
+      await new Promise(r => S.tweens.add({ targets: k, r: 46, duration: 900, ease: 'Back.easeOut', onComplete: r }));
+      await es.esperar(400);
       // el portal lo escupe: aparece en el centro, salta y cae a la llegada
       S.player.setPosition(px, py).setScale(s0x * 0.3, s0y * 0.3).setAlpha(1);
       try { T.chispas(S, px, py, 24, 0xffe08a, 60); } catch (e) {}
@@ -579,16 +623,12 @@
     const r = u0.apply(this, arguments);
     try {
       const S = this;
-      // descifrar: las tres runas de la historia, apenas se puede (en la campaña, fuera de las peleas y escenas)
+      // (29/11, v4) las tres runas de la historia ya no se descifran: llegan solas, sin cartel, apenas pasa lo de la historia
+      // (el pedido del dueño: "quitá lo de las runas por descifrar, el cartel que sale a veces no lo entiendo para qué sirve")
       if (S._gameMode === 'campaign' && S.story && !libre() && S.gameStarted && S.time.now > (S._ckRunaProx || 0)) {
         S._ckRunaProx = S.time.now + 1000;
-        const id = !S.dialogOpen && !S._overlay && !S._ckEscena && !S.isDead && S.time.now > (S._ckRunaPausa || 0) &&
-          !(S.enemies && S.enemies.getChildren().some(e => vivo(e) && ((e.def && e.def.boss) || e.state === 'chase' || e.state === 'alerting'))) ? pendiente(S) : null;   // (15/11: tampoco con enemigos encima)
-        if (id) {
-          S._ckRunaVio = S._ckRunaVio || {};
-          if (!S._ckRunaVio[id]) { S._ckRunaVio[id] = S.time.now; S.createFloatingText(S.player.x, S.player.y - 56, '◇ Una runa… se puede descifrar ◇', 0xfde68a); son('book_clasp', 0.5); }
-          else if (S.time.now - S._ckRunaVio[id] > 1600) descifrar(S, id);
-        }
+        const id = pendiente(S);
+        if (id) { runas(S)[id] = 1; guardar(S); }
       }
       const M = S._mz;
       if (!M || !aqui(S) || !S.player || !S.player.body || !S.gameStarted) return r;
@@ -616,7 +656,7 @@
         else cartel(S, null);
       }
       // la pieza que se lleva, arriba de la cabeza
-      if (U.lleva) { const Fo = F.forja; U.lleva.setVisible(!!(Fo && Fo.lleva)); if (Fo && Fo.lleva) U.lleva.setPosition(S.player.x, S.player.y - S.player.displayHeight * 0.62 - 6 + Math.sin(now / 200) * 1.5); }
+      if (U.lleva) { const Fo = F.forja; U.lleva.setVisible(!!(Fo && Fo.lleva)); if (Fo && Fo.lleva) { const c = cabeza(S); U.lleva.setScale(1.3).setPosition(c.x, c.y - 12 + Math.sin(now / 200) * 1.5); } }   // (v5, nota 7) justo arriba de la cabeza
       // el diablillo de fuego
       tirador(S, q, now, dt);
       // los gólems del criadero, al entrar (una vez por visita, hasta vencerlos)
@@ -661,10 +701,10 @@
         if (ped && F.forja && !F.fragua) { usarPedestal(this, ped); return; }
         if (cercaPorton(this)) {
           const id = pendiente(this);
-          if (id && !libre() && descifrar(this, id)) return;
+          if (id && !libre()) { runas(this)[id] = 1; guardar(this); }      // (v4) sin descifrar
           const rr = runas(this), n = cuantas(this, 2);
           const lin = [`Siete runas cierran el portón de huesos, una en cada barrote. Encendidas: ${n} de 7.`];
-          ORDEN.forEach(k => { if ((rr[k] || 0) >= 2) return; lin.push(`${RUNAS[k].n}: ${rr[k] ? 'la tenés; se enciende al acercarte' : RUNAS[k].mision ? 'se descifra con algo que se aprende en el camino (' + MISION[k].fuente.toLowerCase() + ')' : RUNAS[k].donde}.`); });
+          ORDEN.forEach(k => { if ((rr[k] || 0) >= 2) return; lin.push(`${RUNAS[k].n}: ${rr[k] ? 'la tenés; se enciende al acercarte' : RUNAS[k].mision ? 'llega sola con la historia (' + MISION[k].fuente.toLowerCase() + ')' : RUNAS[k].donde}.`); });
           this.openDialog('El portón de huesos', lin);
           return;
         }

@@ -20,6 +20,8 @@
    no son jefes de un lugar del reino (Morvane, el del caballo, espera en el Salón del Trono: ck_capitulo3_castillo.js).
    Cómo se engancha: ck_capitulo3.js pregunta window.CK_C3_CASILLAS (qué criatura va en cada casilla, y la del jefe) y
    window.CK_C3_HUD_DEM (el cartel de arriba). Borrar las dos líneas de index.html vuelve a los diablillos de antes. */
+/* (30/11, v3, notas 13 y 21 de notas_para_corregir (11).json: "los proyectiles son cajas negras" en el Gran Salón y en el Patio
+   de Armas): la bala del caballero del escudo, la flecha y el rayo se arman en cualquier mapa, no sólo en los pueblos en llamas. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof ENEMY_TYPES === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -381,8 +383,10 @@
     const r = u0.apply(this, arguments);
     try {
       const S = this;
+      // (30/11, v3) las texturas de los proyectiles van en cualquier mapa: en el castillo (Cap. 3) los caballeros del escudo
+      // tiraban "cajas negras" porque la bala sólo se armaba en los pueblos en llamas
+      if (!S._rcTex) texturas(S);
       const I = enC3(S); if (!I || !S.player) { S._rcListo = 0; return r; }
-      texturas(S);
       const now = S.time.now, Q = LUGAR[I.z], C = C3();
       // la embestida en curso: si te alcanza, te pega una vez
       const j = jefeVivo(S);

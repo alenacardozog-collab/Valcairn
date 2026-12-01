@@ -25,7 +25,23 @@
    - Las escenas del salón y de la biblioteca pasan en el medio de la sala: si el héroe quedó contra la puerta, un fundido
      corto lo acerca. El cartel de la elección espera lo que haga falta (va fuera de la escena, con el héroe quieto).
    Va después de ck_capitulo3.js, ck_consejero.js, ck_reino_criaturas.js y ck_capitulo3_arte.js. Borrar su línea de
-   index.html deja el castillo cerrado al final del reino (como antes: "Fin de la primera parte"). */
+   index.html deja el castillo cerrado al final del reino (como antes: "Fin de la primera parte").
+   (30/11, v5, nota 9 de notas_para_corregir (12).json) el Rey y la gente de las escenas del Gran Salón y de los aposentos
+   se miden contra una persona (CK_HUMANA), no contra el héroe: con Urso salían un 38 % más grandes. */
+/* (29/11) Gaspar no jura "por el amor del Roble" (el reino es Valcairn): "¡Por San Roque!". */
+/* (30/11, v4, notas 9 y 10 de notas_para_corregir (11).json):
+   - Los aposentos: "este personaje no es el diseño de Eloy, ponele el que hicimos; además atraviesa la pared; recordá que la
+     cámara siga los eventos importantes": el Maestre Eloy es el de su dibujo (ck_eloy_monje.js), entra por la puerta de abajo
+     y camina por el piso libre hasta el Rey, con la cámara siguiéndolo; después la cámara vuelve a los dos.
+   - La biblioteca: "que sea más largo el rito del portal… que tarde en crearse el portal y luego nos mandemos": Eloy recita,
+     las runas giran y se encienden de a poco, la luz se junta en el medio con tres latidos, el portal se abre despacio, Eloy
+     grita "¡Ahora!" y el héroe salta adentro.
+   - El Gran Salón (nota 13): Gaspar rodeado con sus últimos cuatro caballeros negros; los demonios los matan uno por uno;
+     Gaspar llora a sus hombres; Morvane sale del fuego junto al trono, ve al héroe ("…Nos falta uno."), Gaspar: "¡Ese no!…
+     …Bueno. A él sí"; Morvane se acerca con la cámara encima, sale su cartel, ruge y empieza la pelea (los demonios y
+     Morvane de verdad salen donde estaban los de la escena).
+   - Los cuatro lugares (nota 18): con ck_castillo_guerra.js los demonios ya están ahí, peleando, al entrar (sin grietas ni
+     aparecer de a uno), y la muralla espera su final propio antes de quedar libre. */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_CAPITULO3) return;
   const P = MainGameScene.prototype, C3 = window.CK_CAPITULO3;
@@ -52,6 +68,9 @@
   };
   const ORDEN = Object.keys(LUGARES);
   const SALON = 'ed_salon_del_trono_3.main', APOSENTOS = 'ed_aposentos_del_rey.main', BIBLIO = 'ed_biblioteca.main';
+  // (v4) el Maestre Eloy con su dibujo (ck_eloy_monje.js) y la puerta de los aposentos (la salida de abajo)
+  const ELOY = S => { const k = window.CK_ELOY && window.CK_ELOY.tex; return k && S.textures.exists(k) ? k : (S.textures.exists('npc6_villager') ? 'npc6_villager' : 'npc1_villager'); };
+  const PUERTA_AP = { x: 201, y: 366 };
   const est = (s, z) => { const f = fl(s), c = f.castillo || (f.castillo = {}), k = LUGARES[z].k; return c[k] || (c[k] = { m: [], ok: false }); };
   const libres = s => ORDEN.filter(z => est(s, z).ok).length;
   const enCastillo = s => { const n = c3(s); return n >= 4 && n <= 5 && !fl(s).cap3_fin; };
@@ -106,6 +125,16 @@
     hud(S);
     if (e3.ok) return;
     const IV = window.CK_INFIERNO_VIVO; if (IV && IV.texturas) IV.texturas(S);
+    // (v4, nota 18: "los demonios no aparecen cuando entramos: ya están peleando, como si la batalla llevara rato") con
+    // ck_castillo_guerra.js todos ya están en su lugar, peleando con los soldados, al terminar de entrar
+    const G = window.CK_CASTILLO_GUERRA;
+    if (G && G.poner) {
+      L.bichos.forEach((t, i) => {
+        const k = 'c' + i; if (e3.m.indexOf(k) >= 0 || !ENEMY_TYPES[t]) return;
+        G.poner(S, z, t, e => { if (!e) return; e.zone = z; e._ccSlot = k; e._ccZ = z; e._ckSinSusto = true; });
+      });
+      return;
+    }
     L.bichos.forEach((t, i) => {
       const k = 'c' + i; if (e3.m.indexOf(k) >= 0 || !ENEMY_TYPES[t]) return;
       S.time.delayedCall(600 + i * R(260, 480), () => {
@@ -131,7 +160,7 @@
     });
   };
   // El Gran Salón mientras dura esto (c3 4 a 8): el Rey se escondió en sus aposentos y la corte huyó. Se sacan el Rey del trono
-  // y la corte que pone ck_mapas_nuevos.js (la Reina, la princesa Lía, Lady Mirena, los guardias y el paje, con sus charlas);
+  // y la corte que pone ck_mapas_nuevos.js (la Reina, la princesa Elia, Lady Mirena, los guardias y el paje, con sus charlas);
   // cualquier otra persona del mapa queda oculta y callada. Al volver con el capítulo terminado, todo vuelve a estar.
   const vaciarSalon = S => {
     const n = c3(S.story); if (zonaDe(S) !== SALON || n < 4 || n > 8 || fl(S.story).cap3_fin) return;
@@ -145,6 +174,8 @@
   const comprobar = (S, z) => {
     const L = LUGARES[z], s = S.story; if (!L || c3(s) !== 5) return;
     const e3 = est(s, z); if (e3.ok || e3.m.length < L.bichos.filter(t => ENEMY_TYPES[t]).length) return;
+    // (v4) la muralla tiene un final propio (ck_castillo_guerra.js: el gólem, los demonios que los superan y Bruno con refuerzos)
+    const G = window.CK_CASTILLO_GUERRA; if (G && G.antesDeLibre && G.antesDeLibre(S, z) === false) return;
     e3.ok = true; S.saveStory(); S.updateObjective(); hud(S);
     S._ccCapa = 0.3;
     S.time.delayedCall(800, () => {
@@ -158,44 +189,109 @@
   // ------------------------------------------------------------------ el Gran Salón: Gaspar, los caballeros caídos y Morvane
   const MORVANE = 'demonio_j_caballero';
   const CAIDOS = [[150, 260, true], [196, 330, false], [300, 300, true], [356, 250, false], [120, 380, false], [380, 360, true]];
+  // (v4, nota 13 de notas_para_corregir (11).json: "cuando entremos acá una cinemática nos hace ver a Sir Gaspar rodeado, los
+  // demonios acaban con los soldados negros de Gaspar, luego el demonio a caballo nos ve y dice 'nos falta uno', y Gaspar dice
+  // 'ese no… bueno, a él', y luego el caballero demonio se acerca, aparece su cartel y empieza la pelea")
+  const MERCS = [[200, 176, false], [280, 176, true], [212, 214, false], [268, 216, true]];
+  const ESCOLTA = [[128, 214, 'demonio_lancero'], [352, 218, 'demonio_lancero'], [150, 286, 'demonio_escudo'], [330, 288, 'demonio_escudo']];
   const salon = async S => {
     const e = E(), s = S.story, f = fl(s); if (!e || S._ccSalon) return;
     if (c3(s) !== 5 || libres(s) < 4 || f.gaspar_fin) return;
     S._ccSalon = true;
-    const a = area(S), k = S.player.scaleY / 1.2;
+    const a = area(S), k = (window.CK_HUMANA ? CK_HUMANA(S) : Math.abs(S.player.scaleY)) / 1.2, p0 = pies(S), hx = p0.x - a.x, hy = p0.y - a.y;
     S._ccCapa = 0.7;
-    // los caballeros negros caídos (los mercenarios de Gaspar)
+    // los caballeros negros que ya cayeron antes de que llegaras
     const tex = S.textures.exists('mercenario_death') ? 'mercenario_death' : 'g_axeman_death';
-    CAIDOS.forEach(([x, y, fx]) => {
-      if (!S.textures.exists(tex)) return;
+    const tirado = (x, y, fx) => {
+      if (!S.textures.exists(tex)) return null;
       const sp = S.add.sprite(a.x + x, a.y + y, tex, Math.max(0, S.textures.get(tex).frameTotal - 2)).setOrigin(0.5, 0.6).setScale(1.2 * k).setFlipX(fx).setDepth(a.y + y - 6).setTint(0xb0a0a0);
-      objs(S).push(sp);
-    });
+      objs(S).push(sp); return sp;
+    };
+    CAIDOS.slice(3).forEach(([x, y, fx]) => tirado(x, y, fx));
     const G = window.CK_GASPAR;
     const gaspar = S._ccGaspar = G ? G.poner(S, a.x + 240, a.y + 150, { escala: 1.2 * k }) : null;
     if (gaspar) { gaspar._ckAnim = 'ck_gaspar'; objs(S).push(gaspar); if (S._ckGasparSp && S._ckGasparSp !== gaspar) S._ckGasparSp.setVisible(false); }
-    let jefe = null;
-    const ok = await e.correr(S, async () => {
-      await e.camara(S, 240, 170, 900);
-      if (gaspar) { gaspar.setTint(0xd8c0c0); S.tweens.add({ targets: gaspar, x: gaspar.x + 2, duration: 80, yoyo: true, repeat: 7 }); }
-      await e.dialogo(S, 'Sir Gaspar', ['¡¿Quién…?! ¡Vos! ¡Ayuda! ¡Por el amor del Roble, ayudame!', 'Mis hombres… todos… ¡Esa cosa a caballo los barrió como hojas!'], 'ck_gaspar_idle');
-      // Morvane y su escolta salen del fuego
-      sonar('ck_demonio_rugido', 0.9, { rate: 0.6 }); S.cameras.main.shake(700, 0.008);
-      const IV = window.CK_INFIERNO_VIVO;
-      [[150, 200, 'demonio_lancero'], [330, 210, 'demonio_lancero'], [180, 290, 'demonio_escudo'], [310, 290, 'demonio_escudo']].forEach(([x, y, t], i) => S.time.delayedCall(300 + i * 250, () => {
-        if (zonaDe(S) !== SALON || !ENEMY_TYPES[t]) return;
-        const m = en => { if (en) { en.zone = SALON; en._ccSalon = true; en._ckSinSusto = true; } };
-        if (IV && IV.grieta && S._ckiv) IV.grieta(S, a.x + x, a.y + y, t, 600, m); else m(S.spawnEnemy(a.x + x, a.y + y, t));
-      }));
-      await e.esperar(1400);
-      if (ENEMY_TYPES[MORVANE]) {
-        jefe = S.spawnEnemy(a.x + 240, a.y + 230, MORVANE);
-        if (jefe) { jefe.zone = SALON; jefe._ccSalon = true; jefe._ckSinSusto = true; jefe._rcJefe = true; S.cameras.main.flash(260, 255, 60, 30); }
-      }
-      await e.camara(S, 240, 220, 600);
-      await e.esperar(900);
+    // los que le quedan, alrededor de Gaspar, y los demonios que los rodean
+    const mk = S.textures.exists('mercenario_idle') ? 'mercenario' : 'g_axeman';
+    const mercs = MERCS.map(([x, y, fx]) => { const m = e.actor(S, mk + '_idle', x, y, { escala: 1.2 * k, anim: mk }); m.setFlipX(fx); objs(S).push(m); return m; });
+    const dems = ESCOLTA.map(([x, y, t]) => {
+      if (!S.textures.exists(t + '_idle')) return null;
+      const d = e.actor(S, t + '_idle', x, y, { escala: ((ENEMY_TYPES[t] && ENEMY_TYPES[t].scale) || 1.2) * k, anim: t }); d.setFlipX(x > 240); d._ccT = t; objs(S).push(d); return d;
     });
-    if (!ok || zonaDe(S) !== SALON) { S._ccSalon = false; return; }
+    const mvk = S.textures.exists(MORVANE + '_idle') ? MORVANE + '_idle' : null;
+    const morv = mvk ? e.actor(S, mvk, 240, 92, { escala: ((ENEMY_TYPES[MORVANE] && ENEMY_TYPES[MORVANE].scale) || 1.55) * k, anim: MORVANE }) : null;
+    if (morv) { morv.setAlpha(0); objs(S).push(morv); }
+    const pegar = async (d, m) => {
+      if (!d || !m || !m.active) return;
+      await e.caminar(S, d, m.x - a.x + (d.x < m.x ? -20 : 20), m.y - a.y + 2, 120);
+      d.setFlipX(m.x < d.x);
+      if (S.anims.exists(d._ccT + '_attack1')) d.play(d._ccT + '_attack1', true);
+      await e.esperar(260);
+      sonar('sword_hit', 0.6, { rate: 0.8 }); sonar('knight_hurt', 0.5);
+      m.setTint(0xff5555); S.cameras.main.shake(140, 0.004);
+      await e.esperar(120);
+      m.clearTint();
+      if (S.anims.exists(mk + '_death')) m.play(mk + '_death', true); else m.setAngle(90);
+      sonar('knight_death', 0.55, { rate: 0.9 + Math.random() * 0.2 });
+      m.setTint(0xb0a0a0);
+      if (S.anims.exists(d._ccT + '_idle')) d.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => { if (d.active) d.play(d._ccT + '_idle', true); });
+    };
+    let ok = false;
+    try {
+      ok = await e.correr(S, async () => {
+        await e.camara(S, 240, 184, 900);
+        if (gaspar) { gaspar.setTint(0xd8c0c0); S.tweens.add({ targets: gaspar, x: gaspar.x + 2, duration: 80, yoyo: true, repeat: 7 }); }
+        sonar('ck_demonio_rugido', 0.6, { rate: 0.8 });
+        await e.dialogo(S, 'Sir Gaspar', ['¡Atrás! ¡Atrás, bestias del infierno!', '¡Muchachos, cúbranme! ¡Les pago el doble! ¡El triple!'], 'ck_gaspar_idle');
+        // los demonios terminan con los últimos caballeros negros
+        for (let i = 0; i < mercs.length; i++) { const d = dems[i % dems.length] || dems.find(Boolean); await pegar(d, mercs[i]); await e.esperar(220); }
+        await e.dialogo(S, 'Sir Gaspar', ['¡No! ¡Mis hombres! ¡Pagué por esos hombres!'], 'ck_gaspar_idle');
+        // Morvane sale del fuego, junto al trono
+        if (morv) {
+          sonar('ck_demonio_rugido', 0.95, { rate: 0.6 }); S.cameras.main.shake(700, 0.008); S.cameras.main.flash(260, 255, 60, 30);
+          await e.camara(S, 240, 140, 600);
+          S.tweens.add({ targets: morv, alpha: 1, duration: 600 });
+          sonar('ck_paso_armadura', 0.6, { rate: 0.7 });
+          await e.caminar(S, morv, 240, 118, 40);
+          await e.esperar(500);
+          // nos ve
+          await e.camara(S, (hx + 240) / 2, (hy + 118) / 2 - 20, 900);
+          morv.setFlipX(hx < 240);
+          await e.dialogo(S, 'Morvane, el Caballero Negro', ['…Nos falta uno.'], mvk);
+          await e.camara(S, 240, 160, 600);
+          if (gaspar) { gaspar.setFlipX(hx < 240); }
+          await e.dialogo(S, 'Sir Gaspar', ['¡Ese no! Ese es… es…', '…Bueno. A él sí. ¡A él, a él! ¡Llévenselo a él!'], 'ck_gaspar_idle');
+          await e.globo(S, S.player, '…Gracias, Gaspar.', 1700);
+          // se acerca, con la cámara encima
+          const sigue = S.time.addEvent({ delay: 30, loop: true, callback: () => { if (morv.active) S.cameras.main.centerOn(morv.x, morv.y - 30); } });
+          sonar('ck_paso_armadura', 0.6, { rate: 0.6 });
+          await e.caminar(S, morv, 240, Math.max(170, Math.min(hy - 90, 260)), 50);
+          sigue.remove();
+          // su cartel
+          const PR = window.CK_PRESENTACIONES;
+          try {
+            const pf = (fl(s).presentados = fl(s).presentados || {});
+            if (PR && PR.mostrar && PR.POR_ID && PR.POR_ID.rc_caballero && !pf.rc_caballero) {
+              pf.rc_caballero = 1; PR.mostrar(S, 'rc_caballero');
+              for (let i = 0; i < 60 && PR.activa && PR.activa(); i++) await e.esperar(100);
+            }
+          } catch (er) {}
+          sonar('ck_demonio_rugido', 1, { rate: 0.55 }); S.cameras.main.shake(800, 0.012); S.cameras.main.flash(220, 255, 60, 30);
+          await e.esperar(500);
+        }
+      });
+    } catch (er) { ok = false; }
+    // la pelea: los de verdad salen donde estaban los de la escena
+    const ponerReal = (t, x, y) => {
+      if (zonaDe(S) !== SALON || !ENEMY_TYPES[t]) return null;
+      const en = S.spawnEnemy(x, y - 20, t);
+      if (en) { en.zone = SALON; en._ccSalon = true; en._ckSinSusto = true; }
+      return en;
+    };
+    dems.forEach(d => { if (!d) return; const en = ponerReal(d._ccT, d.x, d.y); try { d.destroy(); } catch (er) {} return en; });
+    if (morv) { const j = ponerReal(MORVANE, morv.x, morv.y); if (j) j._rcJefe = true; try { morv.destroy(); } catch (er) {} }
+    else if (ENEMY_TYPES[MORVANE]) { const j = ponerReal(MORVANE, a.x + 240, a.y + 230); if (j) j._rcJefe = true; }
+    if (!ok || zonaDe(S) !== SALON) { S._ccSalon = false; }
     S._ccPelea = { t0: S.time.now };
     if (window.CK_MUSICA_MOMENTOS) window.CK_MUSICA_MOMENTOS.fijar(S, 'boss');
     (S.enemies ? S.enemies.getChildren() : []).filter(x => vivo(x) && x._ccSalon).forEach(x => S.alertEnemy && S.alertEnemy(x));
@@ -352,7 +448,7 @@
   const aposentos = async S => {
     const e = E(), s = S.story, f = fl(s); if (!e || S._ccRey || c3(s) !== 6) return;
     S._ccRey = true;
-    const a = area(S), k = S.player.scaleY / 1.2, w = a.w || 400, h = a.h || 300;
+    const a = area(S), k = (window.CK_HUMANA ? CK_HUMANA(S) : Math.abs(S.player.scaleY)) / 1.2, w = a.w || 400, h = a.h || 300;
     const rx = w * 0.62, ry = h * 0.5;
     const rey = S.add.sprite(a.x + rx, a.y + ry, 'king_idle').setOrigin(0.54, 0.61).setScale(1.2 * k).setDepth(a.y + ry).setFlipX(true);
     rey._ckAnim = 'kingprueba'; if (S.anims.exists('kingprueba_idle')) rey.play('kingprueba_idle'); objs(S).push(rey);
@@ -375,15 +471,24 @@
       sonar('quest_done', 0.7);
       (f.cristales = f.cristales || {}).portal = true; S.saveStory();
       await e.esperar(800);
-      // entra el Maestre Eloy
-      const eloy = E().actor(S, S.textures.exists('npc6_villager') ? 'npc6_villager' : 'npc1_villager', 40, h - 30, { escala: 1.3 * k });
+      // entra el Maestre Eloy (v4: con su dibujo, por la puerta de abajo y con la cámara siguiéndolo)
+      sonar('door_open', 0.5) || sonar('ck_puerta', 0.5);
+      const ek = ELOY(S);
+      const eloy = E().actor(S, ek, PUERTA_AP.x, PUERTA_AP.y + 26, { escala: 1.3 * k });
       objs(S).push(eloy);
-      await e.caminar(S, eloy, rx - 110, ry + 20, 40);
+      const sigue = S.time.addEvent({ delay: 30, loop: true, callback: () => { if (eloy.active) S.cameras.main.centerOn(eloy.x, eloy.y - 20); } });
+      await e.caminar(S, eloy, PUERTA_AP.x, PUERTA_AP.y - 46, 40);
+      await e.caminar(S, eloy, rx - 70, ry + 46, 40);
+      sigue.remove();
+      await e.camara(S, rx - 40, ry - 10, 600);
       eloy.setFlipX(false);
       await e.dialogo(S, 'Maestre Eloy', ['Majestad.', '…Muchacho. Con ese cristal se puede abrir el paso al otro lado. Yo sé cómo.',
-        'Vení a mi biblioteca. Ahí hago el ritual y te mando. La princesa no tiene mucho tiempo.'], 'npc6_villager');
+        'Vení a mi biblioteca. Ahí hago el ritual y te mando. La princesa no tiene mucho tiempo.'], ek);
       await e.dialogo(S, 'Rey Aldric', ['¡Sí, sí, vayan! Tráiganla… y díganle que su padre… que su padre…'], 'king_idle');
-      await e.caminar(S, eloy, 40, h - 30, 55);
+      const sigue2 = S.time.addEvent({ delay: 30, loop: true, callback: () => { if (eloy.active) S.cameras.main.centerOn(eloy.x, eloy.y - 20); } });
+      await e.caminar(S, eloy, PUERTA_AP.x, PUERTA_AP.y - 46, 55);
+      await e.caminar(S, eloy, PUERTA_AP.x, PUERTA_AP.y + 26, 55);
+      sigue2.remove();
       eloy.setVisible(false);
     });
     S._ccRey = false;
@@ -405,16 +510,46 @@
       S.placePlayerFeetAt(p.x, p.y);
       await e.camara(S, cx, cy - 30, 10);
       cam.fadeIn(300, 0, 0, 0);
+      const ek = ELOY(S);
       await e.dialogo(S, 'Maestre Eloy', ['Parate ahí, en el medio. No te muevas.', 'El cristal abre la puerta; yo la sostengo. Del otro lado vas a estar solo.',
-        'Buscá a la princesa. Y si ves al que está detrás de todo esto… no lo mires a los ojos.'], 'npc6_villager');
+        'Buscá a la princesa. Y si ves al que está detrás de todo esto… no lo mires a los ojos.'], ek);
       const vx = window.CK_VFX;
+      const eloySp = (S.children.list || []).find(o => o && o.active && o.visible && o.texture && (o.texture.key === ek || /eloy/i.test(o.texture.key)) && o.type === 'Sprite');
+      // (v4) el rito, más largo: Eloy recita, las runas se encienden de a poco, la luz se junta y el portal tarda en abrirse
+      const recita = ['Ignis… porta… aperi…', 'Lo que el Sello cierra, la sangre del cristal lo abre…', '¡Aperi!'];
       if (vx) { const r = vx.fx(S, 'pfx_c3_runas', p.x, p.y + 4, { escala: 1.3, prof: p.y - 4, suma: true }); if (r) objs(S).push(r); }
-      sonar('magic_cast', 0.7, { rate: 0.8 }) || sonar('heal', 0.6, { rate: 0.7 });
+      sonar('heal', 0.6, { rate: 0.7 });   /* (24/11) 'magic_cast' no existe: no sonaba */
       S.cameras.main.shake(900, 0.004);
-      await e.esperar(1400);
+      if (eloySp) e.globo(S, eloySp, recita[0], 1700); else S.createFloatingText(p.x, p.y - 60, recita[0], 0xd8c8ff);
+      await e.esperar(1600);
+      const luz = S.add.circle(p.x, p.y - 4, 4, 0xd8c8ff, 0.9).setDepth(27605).setBlendMode(Phaser.BlendModes.ADD); objs(S).push(luz);
+      const halo = S.add.ellipse(p.x, p.y + 4, 20, 9, 0x9a6aff, 0.35).setDepth(p.y - 3).setBlendMode(Phaser.BlendModes.ADD); objs(S).push(halo);
+      for (let i = 0; i < 3; i++) {
+        if (vx) { const r = vx.fx(S, 'pfx_c3_runas', p.x, p.y + 4, { escala: 1.3 + i * 0.25, prof: p.y - 4, suma: true }); if (r) objs(S).push(r); }
+        for (let j = 0; j < 14; j++) {
+          const an = Math.random() * Math.PI * 2, d = 70 + Math.random() * 60;
+          const q = S.add.rectangle(p.x + Math.cos(an) * d, p.y - 10 + Math.sin(an) * d * 0.6, 3, 3, 0xe8dcff, 1).setDepth(27606).setBlendMode(Phaser.BlendModes.ADD);
+          S.tweens.add({ targets: q, x: p.x, y: p.y - 6, duration: 500 + Math.random() * 400, ease: 'Quad.easeIn', onComplete: () => q.destroy() });
+        }
+        S.tweens.add({ targets: luz, radius: 6 + i * 6, duration: 700, ease: 'Sine.easeOut' });
+        S.tweens.add({ targets: halo, scaleX: 1.6 + i * 0.8, scaleY: 1.6 + i * 0.8, alpha: 0.4 + i * 0.12, duration: 700 });
+        sonar('ck_latido_abismo', 0.35 + i * 0.15, { rate: 1.3 }) || sonar('heal', 0.4, { rate: 0.5 + i * 0.1 });
+        S.cameras.main.shake(400, 0.003 + i * 0.002); S.cameras.main.flash(160, 180, 140, 255);
+        if (eloySp && i === 1) e.globo(S, eloySp, recita[1], 1800);
+        await e.esperar(1100);
+      }
+      if (eloySp) e.globo(S, eloySp, recita[2], 1200);
+      sonar('ck_portal_abre', 0.7, { rate: 0.6 });
       const po = C && C.portalFx ? C.portalFx(S, p.x, p.y + 6, 0.9, p.y + 2) : null;
+      luz.destroy(); halo.destroy();
+      await e.esperar(1300);
       if (vx) { const c = vx.fx(S, 'pfx_c3_columna', p.x, p.y + 6, { escala: 1.1, prof: 27610, suma: true }); if (c) objs(S).push(c); }
+      S.cameras.main.shake(700, 0.006);
       await e.esperar(900);
+      await e.dialogo(S, 'Maestre Eloy', ['¡Ahora! ¡No lo voy a poder sostener mucho!'], ek);
+      // salta adentro: un saltito y lo chupa el portal
+      const y0 = S.player.y;
+      await new Promise(r => S.tweens.add({ targets: S.player, y: y0 - 22, duration: 220, ease: 'Quad.easeOut', yoyo: true, onComplete: r }));
       S.tweens.add({ targets: S.player, alpha: 0, scaleX: S.player.scaleX * 0.2, scaleY: S.player.scaleY * 1.6, duration: 700, ease: 'Quad.easeIn' });
       sonar('ck_portal_abre', 0.9, { rate: 0.8 });
       S.cameras.main.flash(400, 200, 120, 255);
@@ -487,7 +622,7 @@
       if (S._gameMode !== 'campaign' || !S.story) return r;
       const z = zonaDe(S), n = c3(S.story);
       gente(S); vaciarSalon(S);
-      S.time.delayedCall(700, () => {
+      S.time.delayedCall(LUGARES[z] && n === 5 && window.CK_CASTILLO_GUERRA ? 120 : 700, () => {   // (v4) con la guerra, enseguida
         if (zonaDe(S) !== z) return;
         try {
           gente(S); vaciarSalon(S);
@@ -561,5 +696,5 @@
     } catch (e) { if (!P._ccErr) { P._ccErr = 1; console.warn('[castillo]', e); } }
     return r;
   };
-  window.CK_CASTILLO_C3 = { LUGARES, ORDEN, est, libres, armar, salon, gracias, aposentos, ritualEloy, elegir };
+  window.CK_CASTILLO_C3 = { LUGARES, ORDEN, est, libres, armar, salon, gracias, aposentos, ritualEloy, elegir, comprobar, hud };
 })();

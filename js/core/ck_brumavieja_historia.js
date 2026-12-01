@@ -22,6 +22,10 @@
      se lo lleva igual). Ya no sale de la capilla de Brumavieja (ni habla su voz ahí).
    Usa ck_zona_brumavieja.js (mapas), ck_lecturas.js v2 (sumar el diario), ck_libro_sello.js v2 (el cristal), ck_escenas.js.
    Va después de ck_libro_sello.js y ck_brumavieja.js. Borrar su línea de index.html deja el capítulo como antes.
+   (24/11, v5, nota 50 de notas_para_corregir (7).json) Con ck_reliquias_bosque.js (las reliquias escondidas en el Bosque
+   Embrujado): las tumbas del cementerio ya no tienen reliquias (siguen largando veneno, muertos o monedas); la voz dice dónde
+   las escondió; sin las cuatro, el círculo no responde; con las cuatro, cada una se enciende y vuela a la estatua de su rey,
+   las estatuas invocan al Nigromante y la pelea arranca con el aura de las reliquias (ck_reliquias_bosque.js).
    (23/11, v2, notas del dueño: "el esqueleto nace acá"): el Gran Esqueleto sube abajo de la fuente de la plaza (561, 440),
    con la cámara encima.
    (23/11, v3, nota 5 del dueño: "acá usá la forma de la imagen y dale iluminación; el puzzle sería buscar en las tumbas dónde
@@ -40,6 +44,12 @@
      lado (los rayos, el cuadro de impacto y la pelea de antes). Ya no hay que tocar las estatuas en orden.
    - El diario de Varek, su voz al llegar, el grabado del borde y el objetivo lo cuentan así. Banderas: bv.rel (qué tumba
      tiene cada reliquia), bv.halladas, bv.suelo (las que quedaron en el piso), bv.puzzle (puestas en el círculo). */
+/* (29/11) en el Cementerio Real descansan los reyes de Valcairn. */
+/* (29/11, v7, nota 6 de notas_para_corregir (9).json) al salir de la capilla, antes del Gran Esqueleto: la cámara en el héroe,
+   un retumbo bajo tierra, el héroe se da vuelta ("¿Qué fue eso…?") y recién ahí la cámara va a la plaza y sube. 
+   (29/11, v7, notas 4 y 7) el diario y la voz de Varek dicen dónde quedaron las reliquias (dos en el Bosque, una bajo el banco
+   de Aldemar en el Cementerio y una en la capilla, ck_reliquias_bosque.js v2) y que el Códice lo cuidan los que rezan en la
+   capilla (ck_capilla_acertijos.js). */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof STORY_NPCS === 'undefined' || typeof QUESTS === 'undefined' || !window.CK_ZONA_BRUMA) return;
   const P = MainGameScene.prototype, ZB = window.CK_ZONA_BRUMA;
@@ -90,7 +100,7 @@
         // paso 5: según por dónde vaya
         out.push(!b.capilla ? 'La capilla está en lo alto de la escalinata. Los muertos no te van a dejar pasar así nomás.'
           : !b.libro ? 'La puerta cedió, ¿no? Entrá. Algo tiene que haber dejado.'
-            : '¿Un diario? ¿El Cementerio Real? Ahí descansan los reyes del Roble… El portón tiene candado, y la llave la lleva el sepulturero. O lo que quedó de él.');
+            : '¿Un diario? ¿El Cementerio Real? Ahí descansan los reyes de Valcairn… El portón tiene candado, y la llave la lleva el sepulturero. O lo que quedó de él.');
       });
       return out;
     };
@@ -110,8 +120,8 @@
     '«Día 9. La niebla me obedece. Los muertos de Brumavieja también. Tobías me vio salir del cementerio con una pala; lo dejé vivir. Alguien tiene que contar lo que pasó.»',
     '«Día 20. El Códice habla de una puerta en el CEMENTERIO REAL, en el círculo de los cuatro reyes de piedra. Del otro lado no hay miedo, ni hambre, ni muerte. Ni maestres.»',
     '«Los reyes la tienen cerrada con lo que se llevaron a la tumba: la corona de Aldemar, el anillo de Berengar, la espada de Dagoberto y el sonajero de Casimiro, el que no llegó a crecer. Sin las cuatro, el círculo no cierra.»',
-    '«Se las saqué y las enterré entre las tumbas del cementerio, donde nadie las busque. Donde hay una, la tierra respira verde. Si alguien las devuelve al círculo, la puerta se cierra… y me escupe de este lado.»',
-    '«Día 31. Me voy al Cementerio. El sepulturero se queda cuidando la capilla, con la llave del portón colgada del cuello. Ya no le late el corazón, pero obedece.»',
+    '«Se las saqué y las repartí donde nadie las busque: dos en el Bosque Embrujado, una bajo el banco de Aldemar y la del niño, con el niño que reza en esta capilla. Donde hay una, la tierra respira verde. Si alguien las devuelve al círculo, la puerta se cierra… y me escupe de este lado.»',
+    '«Día 31. Me voy al Cementerio. El Códice lo dejo acá, con los que rezan: que lo cuiden ellos, que no duermen. Sólo se lo dan al que contesta lo que preguntan. El sepulturero se queda en la puerta, con la llave del portón colgada del cuello. Ya no le late el corazón, pero obedece.»',
     '«Si alguien lee esto: no me sigas. Del otro lado del círculo me hago eterno. Y si me sacás de ahí… vas a desear no haberlo hecho.»'
   ] });
   const leyoDiario = s => !!(fl(s).lecturas && fl(s).lecturas[DIARIO]);
@@ -168,7 +178,23 @@
     };
     if (!e || !e.correr) { sube(); pelea(); return; }
     e.correr(S, async () => {
-      await e.camara(S, p.x, p.y - 30, 800);
+      // (29/11, v7, nota 6 del dueño: "al salir, primero nos vemos a nosotros y escucharemos algo, y luego vemos al esqueleto
+      // jefe salir de la tierra") la cámara en el héroe, un retumbo bajo tierra y huesos que crujen; el héroe se da vuelta;
+      // recién ahí la cámara va a la plaza y sube el Gran Esqueleto
+      const h = S.player;
+      if (h) {
+        await e.camara(S, h.x - a.x, h.y - a.y - 20, 500);
+        await e.esperar(500);
+        son('ck_derrumbe', 0.35, { rate: 0.6 }); son('bone_hit', 0.4, { rate: 0.45 });
+        S.cameras.main.shake(700, 0.0025);
+        await e.esperar(650);
+        son('ck_fantasma_susurro', 0.5, { rate: 0.8 });
+        h.setFlipX(a.x + p.x < h.x);
+        await e.globo(S, h, '¿Qué fue eso…?', 1500);
+        son('bone_hit', 0.55, { rate: 0.4 }); S.cameras.main.shake(400, 0.004);
+        await e.esperar(300);
+      }
+      await e.camara(S, p.x, p.y - 30, 1100);
       son('ck_derrumbe', 0.7); S.cameras.main.shake(1100, 0.009);
       for (let i = 0; i < 14; i++) {
         const ang = Math.random() * Math.PI * 2, x = a.x + p.x, y = a.y + p.y, d = S.add.circle(x, y, R(4, 9), 0x6b5f4a, 0.85).setDepth(y + 30);
@@ -275,7 +301,7 @@
     if (b.puzzle || S._ckEscena) return;
     if (r.i === C.n) {
       C.n++; prender(S, r);
-      son('runas', 0.7) || son('magic_cast', 0.6, { rate: 1.2 });
+      son('necro_cast', 0.5, { rate: 1.35 }); son('book_clasp', 0.45, { rate: 0.8 });   /* (v4, nota 51) 'runas' y 'magic_cast' no existen: no sonaba nada */
       S.createFloatingText(S.player.x, S.player.y - 58, r.n.toUpperCase() + ' SE INCLINA', 0x86efac);
       if (S._bvMarca) S._bvMarca.dib(C.n);
       if (C.n >= REYES.length) { b.puzzle = true; S.saveStory && S.saveStory(); S.updateObjective && S.updateObjective(); S.time.delayedCall(700, () => despierta(S)); }
@@ -340,7 +366,7 @@
       return true;
     });
   };
-  const relDeTumba = (s, base) => { const b = bv(s); return RELIQ.find(q => b.rel && b.rel[q.id] === base && !(b.halladas && b.halladas[q.id]) && !(b.suelo && b.suelo[q.id])); };
+  const relDeTumba = (s, base) => { const b = bv(s); if (window.CK_RELIQUIAS_BOSQUE) return null; return RELIQ.find(q => b.rel && b.rel[q.id] === base && !(b.halladas && b.halladas[q.id]) && !(b.suelo && b.suelo[q.id])); };
   // una tumba rota: la reliquia, o veneno, o muertos, o unas monedas, o nada
   const rompioTumba = (S, r) => {
     const s = st(S), a = area(S); if (!s || !a) return;
@@ -453,15 +479,18 @@
   // con las cuatro, pisar el círculo: van a sus puntas y el círculo se prende entero
   const enCirculo = S => { const a = area(S), p = pies(S), dx = (p.x - (a.x + CIRC.x)) / CIRC.rx, dy = (p.y - (a.y + CIRC.y)) / CIRC.ry; return dx * dx + dy * dy < 0.6; };
   const enPunta = (S, R0, desde) => {
-    const a = area(S), x = a.x + R0.punta[0], y = a.y + R0.punta[1];
-    const sp = iconoRel(S, R0, desde ? desde.x : x, desde ? desde.y : y + 6).setDepth(y + 8);
+    // (v5) con ck_reliquias_bosque.js cada reliquia va a la estatua de su rey (delante, a la altura de las manos)
+    const RB = window.CK_RELIQUIAS_BOSQUE, rey = REYES[R0.rey];
+    const a = area(S), x = a.x + (RB ? rey.x : R0.punta[0]), y = a.y + (RB ? rey.y - 46 : R0.punta[1]);
+    const sp = iconoRel(S, R0, desde ? desde.x : x, desde ? desde.y : y + 6).setDepth(RB ? a.y + rey.y + 14 : y + 8);   // (v5) delante de la estatua
     objs(S).push(sp);
     const llega = () => {
       const f = S.add.ellipse(x, y, 40, 14, 0x9dffb6, 0.8).setDepth(9).setBlendMode(Phaser.BlendModes.ADD);
       S.tweens.add({ targets: f, scale: 2.2, alpha: 0, duration: 520, onComplete: () => f.destroy() });
       S.tweens.add({ targets: sp, y: y + 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     };
-    if (desde) S.tweens.add({ targets: sp, x, y: y + 6, duration: 520, ease: 'Quad.easeInOut', onComplete: () => { son('runas', 0.7) || son('magic_cast', 0.6, { rate: 1.2 }); S.cameras.main.shake(140, 0.004); llega(); } });
+    (S._bvPuntas = S._bvPuntas || {})[R0.id] = sp;                                       // (v5)
+    if (desde) S.tweens.add({ targets: sp, x, y: y + 6, duration: RB ? 900 : 520, ease: 'Quad.easeInOut', onComplete: () => { son('necro_cast', 0.5, { rate: 1.35 }); son('book_clasp', 0.45, { rate: 0.8 });   /* (v4, nota 51) 'runas' y 'magic_cast' no existen: no sonaba nada */ S.cameras.main.shake(140, 0.004); llega(); } });
     else llega();
     return sp;
   };
@@ -480,7 +509,10 @@
       for (const R0 of RELIQ) { enPunta(S, R0, { x: S.player.x, y: S.player.y - 40 }); await e.esperar(620); if (S._bvMarca) S._bvMarca.dib((S._bvMarca.n || 0) + 1); }
       await e.esperar(400);
       if (S._bvMarca) S._bvMarca.lleno = 1;
-      son('ck_rayo', 0.5) || son('thunder_strike', 0.4); S.cameras.main.shake(900, 0.008); S.cameras.main.flash(220, 140, 255, 170);
+      // el círculo se prende entero ((v4, nota 51) sonidos que existen; (v5) el temblor y el destello habían quedado dentro del comentario)
+      son('ck_portal_abre', 0.55, { rate: 0.8 }); son('thunder_strike', 0.45); S.cameras.main.shake(900, 0.008); S.cameras.main.flash(220, 140, 255, 170);
+      // (v5, nota 50) con ck_reliquias_bosque.js: las cuatro estatuas largan un rayo verde al centro (invocan al Nigromante)
+      if (window.CK_RELIQUIAS_BOSQUE && CK_RELIQUIAS_BOSQUE.invocar) await CK_RELIQUIAS_BOSQUE.invocar(S);
       // el círculo lo empuja afuera (abajo), así el Nigromante sale en el medio y no encima suyo
       const a = area(S), p0 = pies(S), dest = { x: a.x + CIRC.x, y: a.y + CIRC.y + 100 }, q = { t: 0 };
       if (S.player.body && S.placePlayerFeetAt) S.tweens.add({ targets: q, t: 1, duration: 420, ease: 'Quad.easeOut', onUpdate: () => S.placePlayerFeetAt(p0.x + (dest.x - p0.x) * q.t, p0.y + (dest.y - p0.y) * q.t) });
@@ -497,7 +529,7 @@
     [[9, 0x2bff6a, 0.35], [4, 0x8dffb0, 0.9], [2, 0xffffff, 1]].forEach(([w, c, al]) => { g.lineStyle(w, c, al); g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(q => g.lineTo(q[0], q[1])); g.strokePath(); });
     const f = S.add.ellipse(x, y, 90, 30, 0x7dffa0, 0.7).setDepth(y + 5).setBlendMode(Phaser.BlendModes.ADD);
     S.tweens.add({ targets: [g, f], alpha: 0, duration: 320, onComplete: () => { g.destroy(); f.destroy(); } });
-    son('ck_rayo', 0.8, { minGap: 60 }) || son('thunder_strike', 0.7, { minGap: 60 });
+    son('thunder_strike', 0.75, { minGap: 60 }); son('thunder_epic', 0.35, { minGap: 300, rate: 1.2 });   // (v4, nota 51) 'ck_rayo' no existe
     S.cameras.main.shake(260, 0.01); S.cameras.main.flash(120, 120, 255, 160);
   };
   // el cuadro de impacto: blanco con su silueta negra, después negro con la silueta blanca, y todo quieto un instante
@@ -536,7 +568,8 @@
         'Llegaste hasta acá… El sepulturero no te alcanzó, ¿no? Siempre fue lento. Incluso vivo.',
         leyoDiario(s) ? 'Y leíste mi diario. Qué maleducado. Entonces ya sabés que no podés tocarme: estoy del otro lado del círculo.'
           : 'No podés tocarme. Estoy del otro lado del círculo, donde los vivos no llegan.',
-        '¿Buscás las reliquias de los reyes? Están bajo tierra, con la chusma. Rompé tumbas si querés… los de abajo no duermen tranquilos.',
+        window.CK_RELIQUIAS_BOSQUE ? '¿Buscás las reliquias de los reyes? Me las llevé para cruzar y las repartí: dos en el Bosque Embrujado, una en lo hueco y una en el baile; una con el guardián, acá nomás, bajo el banco de Aldemar; y una con el niño que reza en la capilla.'
+          : '¿Buscás las reliquias de los reyes? Están bajo tierra, con la chusma. Rompé tumbas si querés… los de abajo no duermen tranquilos.',
         'Andate a tu casa, soldadito.'
       ], null);
     });
@@ -561,7 +594,7 @@
       esqueletos(S);
       S.cameras.main.shake(700, 0.007);
       await e.esperar(900);
-    }).then(() => { S._bvDespierta = false; if (vivo(boss)) { boss.state = 'idle'; S.alertEnemy && S.alertEnemy(boss); } })
+    }).then(() => { S._bvDespierta = false; if (vivo(boss)) { boss.state = 'idle'; S.alertEnemy && S.alertEnemy(boss); if (window.CK_RELIQUIAS_BOSQUE) CK_RELIQUIAS_BOSQUE.aura(S, boss); } })
       .catch(() => { S._bvDespierta = false; });
   };
   // si se fue a mitad de la pelea: al volver, el Nigromante ya está afuera
@@ -570,7 +603,7 @@
     if (S.enemies && S.enemies.getChildren().some(x => vivo(x) && x.type === 'necromancer')) return;
     rayo(S, a.x + CENTRO.x, a.y + CENTRO.y);
     const boss = nigromante(S);
-    S.time.delayedCall(500, () => { if (vivo(boss) && S.alertEnemy) S.alertEnemy(boss); });
+    S.time.delayedCall(500, () => { if (vivo(boss) && S.alertEnemy) S.alertEnemy(boss); if (vivo(boss) && window.CK_RELIQUIAS_BOSQUE) CK_RELIQUIAS_BOSQUE.aura(S, boss); });
     S.time.delayedCall(300, () => esqueletos(S));
     S.createFloatingText(a.x + CENTRO.x, a.y + CENTRO.y - 70, '¡Volviste! Mejor: así termino lo que empezaste.', 0xa7f3d0);
   };
@@ -612,6 +645,7 @@
     son('quest_done', 0.7) || son('chest_open', 0.7);
     S.saveStory && S.saveStory(); S.updateObjective && S.updateObjective();
   };
+  window.CK_BRUMA_HIST = { REYES, RELIQ, CENTRO, CIRC, iconoRel, prender: (S, i) => prender(S, REYES[i]), bv };   // (v5)
   window.CK_CRISTAL_VERDE = {
     /** Lo llama ck_libro_sello.js al sellar al Nigromante: el cristal queda en (x, y) del mundo. */
     soltar: (S, x, y) => {
@@ -703,6 +737,11 @@
           const o = libre && sueloCerca(S, 44);
           if (o) { if (Math.hypot(pies(S).x - o.x, (pies(S).y - o.y) * 1.4) < 18) juntarReliquia(S, o); else txt = 'T · Juntar ' + o.R0.n; }
           if (libre && halladas(s) >= 4 && enCirculo(S)) colocar(S);
+          // (v5) sin las cuatro, el círculo no responde
+          else if (libre && window.CK_RELIQUIAS_BOSQUE && enCirculo(S) && now > (S._bvFalta || 0)) {
+            S._bvFalta = now + 4000;
+            S.createFloatingText(S.player.x, S.player.y - 56, 'El círculo no responde: faltan reliquias (' + halladas(s) + ' de 4)', 0xd9f99d);
+          }
         }
       }
       // el cristal en el piso
@@ -766,7 +805,8 @@
         : !b.libro ? 'Entrá a la capilla y buscá adónde se fue el encapuchado'
           : 'El sepulturero tiene la llave del Cementerio Real: vencé al Gran Esqueleto (frente a la capilla)';
       else if (paso(s) === 6 && !fl(s).boss_necromancer) o = z !== ZCM ? QUESTS[6].goal
-        : !b.puzzle ? (halladas(s) < 4 ? 'Cementerio Real: rompé las tumbas y encontrá las cuatro reliquias de los reyes (' + halladas(s) + ' de 4). Donde hay una, la tierra respira verde'
+        : !b.puzzle ? (halladas(s) < 4 ? (window.CK_RELIQUIAS_BOSQUE ? 'Las cuatro reliquias de los reyes (' + halladas(s) + ' de 4): en el Bosque Embrujado, bajo el banco de Aldemar y en la capilla de Brumavieja'
+          : 'Cementerio Real: rompé las tumbas y encontrá las cuatro reliquias de los reyes (' + halladas(s) + ' de 4). Donde hay una, la tierra respira verde')
           : 'Llevá las cuatro reliquias al círculo grabado del centro')
           : 'Derrotá al Nigromante y sellalo con el Libro del Sello';
       else if (b.cristal) o = 'Juntá el cristal verde que soltó el Nigromante';

@@ -16,6 +16,19 @@
      Montaña, Avalancha) y Bosque (Miel, Mordisco, Espíritu del bosque, Hibernar). Todo se equipa en Q E R F.
    (23/11, v12, nota 26) La llegada de Garra Negra en la Fosa: los ojos entre las sombras, el dash, el aullido y su cartel.
    (23/11, v13) Los ojos quedan prendidos (donde va su cabeza) mientras sale de la bruma y se apagan con el aullido.
+   (25/11, v15, nota 24 del dueño: "la personalidad de Urso es un poco más seria, no tan burlona, corregir sus diálogos"):
+   Urso habla más seco y serio (sin "¡Eh, vos!", "¡Ja!" ni festejos).
+   (24/11, v14, notas 34, 35 y 36 de notas_para_corregir (7).json):
+   - (36) "falta la animación de los ojos rojos en el centro de esta parte, luego desaparecen y aparece Garra Negra de entre
+     las sombras y ruge, y sale su cartel; un rugido mejor, más de león, y una música acorde": Garra Negra sale en el medio
+     de la zona de las marcas de garras (526, 418). Antes, dos ojos grandes rojos se prenden en lo oscuro con su brillo,
+     parpadean, se entrecierran y se apagan; después sale de la bruma, RUGE (rugido de león nuevo, ck_f_garra_rugido.mp3) y
+     sale su cartel. La pelea tiene su tema propio (jefe_garra.mp3, ck_notas_arreglos_10.js).
+   - (35) "Urso hace poco daño y tiene menos vida, así que puede ser derrotado": Urso aliado tiene 42 de vida (antes 14) y
+     pega más (a veces dos zarpazos y algún golpe de 2).
+   - (34) "la conversa final es más larga y Urso nos cuenta cómo llegó a esa situación… luego nos preguntará si queremos que
+     se una a nuestro bando": la charla de después de Garra Negra cuenta su historia y pregunta (dos botones); después se abre
+     la luz de la salida (ck_notas_arreglos_10.js).
    (12/11, v8) Con ck_cueva_fosa.js (la Fosa, nivel 3 de la cueva) Urso está ahí, encadenado a un poste en la sala del nido,
    sin jaula; la manada y Garra Negra salen de lugares que pone ese archivo. Sin él, la jaula vuelve al Claro.
    (12/11, v9) Con ck_jaula_hueso.js: la jaula es la de troncos y huesos de PixelLab, con Urso ADENTRO (jaula, Urso y los
@@ -632,7 +645,7 @@
             if (tieneLlave(this)) { ponerSt(this, 1); revisarListo(this); }
             else if (st(this) === 0) {
               this.openDialog('Urso', [
-                '¡Eh, vos! No me mires así: no soy como ellos.',
+                'Tranquilo, humano. No soy como ellos.',
                 'Me llamo Urso. Vengo de los hielos del norte. Mi propia raza, la manada de Garra Negra, me tiene en esta jaula de huesos porque no quise pelear para ellos.',
                 'La jaula se abre con una llave tallada en hueso. Garra Negra la esconde en algún lugar de la cueva: arriba, en las Grutas, en las Galerías o acá abajo, en la Fosa. Buscala… y que no te huela.'
               ], () => { if (st(this) < 1) ponerSt(this, 1); nota('Misión: el oso de la jaula. Buscá la llave de hueso en la cueva'); }, cara);
@@ -648,18 +661,18 @@
           }
           if (st(this) < 2) {
             this.openDialog('Urso', [
-              '¡Eh, vos! No me mires así: no soy como ellos.',
+              'Tranquilo, humano. No soy como ellos.',
               SIN_JAULA ? 'Me llamo Urso. Vengo de los hielos del norte. Mi propia raza, la manada de Garra Negra, me tiene encadenado acá abajo porque no quise pelear para ellos.'
                 : 'Me llamo Urso. Vengo de los hielos del norte. Mi propia raza, la manada de Garra Negra, me tiene enjaulado porque no quise pelear para ellos.',
-              SIN_JAULA ? '¡Shh! Ésta es su guarida, y ya te olió. La llave de los grilletes la tiene Garra Negra… ¡ahí viene! Vencelo y traémela.'
+              SIN_JAULA ? 'Silencio. Ésta es su guarida, y ya te olió. La llave de los grilletes la tiene Garra Negra… ahí viene. Vencelo y traémela.'
                 : 'Ahora se pelean con los orcos por estas tierras y me quieren de carnada. La llave la tiene Garra Negra, el jefe: anda cerca, con sus lobos. Vencelo y traémela.'
             ], () => { if (st(this) < 1) ponerSt(this, 1); carcelero(this); nota(SIN_JAULA ? 'Misión: el oso encadenado. Vencé a Garra Negra y traé la llave' : 'Misión: el oso de la jaula. Vencé a Garra Negra y traé la llave'); }, cara);
           } else {
             if (MODO_LLAVE && !garraVencido(this)) {
-              this.openDialog('Urso', ['¡La llave de hueso! Sabía que no eras como los demás.', '…Rápido, abrí. Antes de que vuelva.'], () => abrirYPelear(this), cara);
+              this.openDialog('Urso', ['La llave de hueso. Sabía que no eras como los demás.', 'Abrí. Rápido, antes de que vuelva.'], () => abrirYPelear(this), cara);
             } else this.openDialog('Urso', [
-              '¡La llave! Sabía que no eras como los demás.',
-              '…¡Libre, por fin! Esta deuda no la olvido: cuando me necesites, voy a estar.',
+              'La llave. Sabía que no eras como los demás.',
+              '…Libre. Esta deuda no la olvido: cuando me necesites, voy a estar.',
               '(Urso ya se puede elegir en el Libro de Héroes)'
             ], () => soltar(this), cara);
           }
@@ -706,14 +719,15 @@
     sp.setOrigin(0.5, 0.6).setScale(1.38).setFlipX(false).setAlpha(1).setDepth(y);   // (ck_escala_mapas lo agranda como a los demás)
     if (S.anims.exists(OSO + '_idle')) sp.play(OSO + '_idle', true);
     aliado = { type: 'walker', sprite: sp, pts: [[x, y, 600000], [x + 1, y, 600000]], i: 0, wait: 0, speed: 36, idle: OSO + '_idle', walk: OSO + '_walk',
-      lines: ['¡Por los hielos del norte!', '¡Esta vez no me encierran!', '¡GRRR!'], talkAt: 0, moving: false, role: 'guard', hp: 14, maxHp: 14, _ckUrso: true, _ckAliado: true };
+      lines: ['¡Por los hielos del norte!', '¡Esta vez no me encierran!', '¡GRRR!'], talkAt: 0, moving: false, role: 'guard', hp: 42, maxHp: 42, _ckUrso: true, _ckAliado: true };   // (v14, nota 35) antes 14
     a.actors = a.actors || []; a.actors.push(aliado);
     if (Array.isArray(S.currentInterior.objects)) S.currentInterior.objects.push(sp);
     return aliado;
   };
   // Garra Negra de la pelea final: el doble de vida (pelea contra dos)
+  const GARRA_SALE = [526, 418];                     // (v14, nota 36) en el medio de la zona de las marcas de garras
   const traerGarra = (S, quieto) => {
-    const a = S.currentInterior.area, J = FOSA && FOSA.jefe ? FOSA.jefe : [JAULA.x + 150, JAULA.y + 20];
+    const a = S.currentInterior.area, J = FOSA ? GARRA_SALE : [JAULA.x + 150, JAULA.y + 20];
     if (S.enemies.getChildren().some(e => e.active && !e.isDead && e._ckGarraFinal)) return null;
     const ya = S._ckPermitirBestias; S._ckPermitirBestias = true;
     let e = null; try { e = S.spawnEnemy(a.x + J[0], a.y + J[1], ENEMY_TYPES.werebear_jefe ? 'werebear_jefe' : 'werebear'); } finally { S._ckPermitirBestias = ya; }
@@ -724,6 +738,49 @@
     else e.state = 'chase';
     return e;
   };
+  // (v14, nota 36) los ojos grandes de Garra Negra en lo oscuro: se prenden con su brillo, laten, parpadean, se entrecierran y
+  // se apagan (después sale de la bruma)
+  const texOjo = S => {
+    if (S.textures.exists('ck_ojo_garra')) return;
+    const W = 13, H = 7, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), px = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w || 1, h || 1); };
+    px('#3a0606', 1, 1, 11, 5); px('#3a0606', 0, 3, 1, 2); px('#3a0606', 12, 1, 1, 2);
+    px('#b3120c', 2, 2, 9, 3); px('#b3120c', 1, 3, 1, 1); px('#e8261a', 3, 2, 7, 2); px('#ff6a3a', 4, 2, 4, 1);
+    px('#ffd24a', 6, 3, 2, 1); px('#140202', 7, 2, 1, 3);
+    S.textures.addCanvas('ck_ojo_garra', cv);
+  };
+  const ojosGrandes = (S, x, y) => new Promise(listo => {
+    try {
+      texOjo(S);
+      if (!S.textures.exists('ck_sombra_suave')) {         // una sombra redonda que se desvanece hacia los bordes
+        const cv = document.createElement('canvas'); cv.width = 160; cv.height = 160;
+        const g = cv.getContext('2d'), gr = g.createRadialGradient(80, 80, 4, 80, 80, 80);
+        gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 160, 160);
+        S.textures.addCanvas('ck_sombra_suave', cv);
+      }
+      const sombra = S.add.image(x, y + 4, 'ck_sombra_suave').setScale(2.0, 1.15).setDepth(26990).setAlpha(0);
+      // (25/11, v15, nota 22: "los ojos que aparecen deben ser más brillantes, que se vean en la oscuridad") van por encima del
+      // mapa de luz (27500: antes quedaban debajo y la oscuridad los apagaba), con un núcleo claro y más brillo alrededor
+      const D = 27610;
+      const halo = S.add.ellipse(x, y, 86, 32, 0xff2a10, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(D);
+      const ojos = [-1, 1].map(lado => S.add.image(x + lado * 16, y, 'ck_ojo_garra').setScale(2.0).setFlipX(lado > 0).setAngle(lado * -14).setBlendMode(Phaser.BlendModes.ADD).setDepth(D + 3).setAlpha(0));
+      const brillos = [-1, 1].map(lado => S.add.ellipse(x + lado * 16, y, 22, 11, 0xff3a1a, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(D + 1));
+      const nucleos = [-1, 1].map(lado => S.add.ellipse(x + lado * 15, y, 6, 2.5, 0xffe08a, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(D + 4));
+      const todo = [sombra, halo].concat(ojos, brillos, nucleos);
+      S.tweens.add({ targets: sombra, alpha: 1, duration: 600 });
+      sn('ck_garra_bufido', 0.85) || sn('beast_growl', 0.7, { rate: 0.45 });
+      S.tweens.add({ targets: ojos, alpha: 1, duration: 700, ease: 'Sine.easeIn' });
+      S.tweens.add({ targets: brillos, fillAlpha: 0.55, duration: 700 });
+      S.tweens.add({ targets: nucleos, fillAlpha: 0.9, duration: 700 });
+      S.tweens.add({ targets: halo, fillAlpha: 0.2, duration: 700 });
+      // laten (como un corazón), parpadean dos veces, se entrecierran y se apagan
+      S.time.delayedCall(800, () => S.tweens.add({ targets: brillos.concat([halo]), scaleX: 1.3, scaleY: 1.3, duration: 220, yoyo: true, repeat: 2 }));
+      S.time.delayedCall(1700, () => S.tweens.add({ targets: ojos.concat(nucleos), scaleY: 0.15, duration: 80, yoyo: true, repeat: 1 }));
+      S.time.delayedCall(2500, () => { sn('beast_growl', 0.8, { rate: 0.38 }); S.tweens.add({ targets: ojos, scaleY: 1.05, duration: 260 }); });
+      S.time.delayedCall(3300, () => S.tweens.add({ targets: todo, alpha: 0, duration: 450, onComplete: () => { todo.forEach(o => o.destroy()); listo(); } }));
+    } catch (e) { listo(); }
+  });
   const pelea = (S, conEscena) => {
     if (!enPueblo(S)) return;
     const a = S.currentInterior.area, x = a.x + JAULA.x + 46, y = a.y + JAULA.y + 26;
@@ -758,8 +815,9 @@
       await E.esperar(1500);
       await E.dialogo(S, 'Urso', ['¿Oíste eso?…', 'Es él. Garra Negra. Olió que me soltaste.'], OSO + '_idle');
       sn('ck_f_pasos_cueva', 1) || sn('ck_f_paso_jefe', 0.8);
-      for (let i = 0; i < 4; i++) { temblor(220, 0.002 + i * 0.0014); polvo(2 + i); await E.esperar(1050); }
-      const J = FOSA && FOSA.jefe ? FOSA.jefe : [JAULA.x + 150, JAULA.y + 20];
+      // (25/11, v15, nota 21: "faltan los sonidos de las pisadas de Garra Negra") cada temblor es una pisada suya, cada vez más cerca
+      for (let i = 0; i < 4; i++) { sn('ck_garra_paso', 0.45 + i * 0.17, { rate: 0.92 + i * 0.03 }); temblor(220, 0.002 + i * 0.0014); polvo(2 + i); await E.esperar(1050); }
+      const J = FOSA ? GARRA_SALE : [JAULA.x + 150, JAULA.y + 20];
       // (23/11, v12, nota 26 del dueño: "aparecen los ojos de Garra Negra entre las sombras, luego desaparece, hace un dash y lo
       // enfoca, hace la animación de aullido y ahí aparece su cartel de personaje"): dos ojos rojos en lo oscuro que parpadean y
       // se apagan; de la sombra sale Garra Negra como una ráfaga (estela), la cámara se le acerca, aúlla y sale su cartel
@@ -769,6 +827,7 @@
       const fp = S.story && (S.story.flags = S.story.flags || {}), yaVisto = !!(fp && fp.presentados && fp.presentados.garra);
       if (fp) (fp.presentados = fp.presentados || {}).garra = 1;      // (su cartel, recién después del aullido)
       await E.camara(S, J[0] - 20, J[1] - 30, 900);
+      { const A0 = S.currentInterior.area; await ojosGrandes(S, A0.x + J[0], A0.y + J[1] - 44); await E.esperar(350); }   // (v14, nota 36)
       const e = traerGarra(S, true);
       let ojos = [], brillo = null;
       if (e) {
@@ -776,13 +835,12 @@
         e.setAlpha(0); if (e.hpBar) e.hpBar.setVisible(false);
         const cabeza = () => ({ x: e.x + (e.flipX ? -7 : 7), y: e.y - e.displayHeight * 0.3 });
         const c0 = cabeza();
-        ojos = [-5, 5].map(dx => S.add.ellipse(c0.x + dx, c0.y, 4, 3, 0xff2a1a, 1).setDepth(27000).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0));
-        brillo = S.add.ellipse(c0.x, c0.y, 26, 12, 0xff2a1a, 0.18).setDepth(26999).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+        // (25/11, v15, nota 23: "estos ojos de píxeles quitáselos a Garra Negra") ya no se le ponen los dos puntitos rojos en la
+        // cabeza: sus ojos son los grandes de antes (ojosGrandes)
+        ojos = []; brillo = null;
         const seguir = S.time.addEvent({ delay: 16, loop: true, callback: () => { if (!e.active) return; const c = cabeza(); ojos.forEach((o, i) => o.setPosition(c.x + (i ? 5 : -5), c.y)); if (brillo) brillo.setPosition(c.x, c.y); } });
-        S.tweens.add({ targets: ojos.concat([brillo]), alpha: 1, duration: 500 });
-        sn('beast_growl', 0.6, { rate: 0.5 });
+        sn('ck_garra_bufido', 0.9, { rate: 0.9 }) || sn('beast_growl', 0.6, { rate: 0.5 });
         await E.esperar(900);
-        S.tweens.add({ targets: ojos, scaleY: 0.1, duration: 90, yoyo: true, repeat: 1 });      // parpadea
         await E.esperar(1000);
         // sale de la bruma: humo oscuro alrededor, aparece de a poco y da un paso adelante
         for (let i = 0; i < 14; i++) {
@@ -790,7 +848,7 @@
           S.tweens.add({ targets: h, x: h.x + R(-30, 30), y: h.y - R(10, 30), scale: 2.2, alpha: 0, duration: R(900, 1500), delay: i * 50, onComplete: () => h.destroy() });
         }
         e.setPosition(fx - (e.flipX ? -26 : 26), fy);
-        sn('ck_f_paso_jefe', 0.8) || sn('dash', 0.6, { rate: 0.6 });
+        sn('ck_garra_paso', 0.95) || sn('ck_f_paso_jefe', 0.8) || sn('dash', 0.6, { rate: 0.6 });
         await new Promise(r => S.tweens.add({ targets: e, alpha: 1, x: fx, duration: 900, ease: 'Sine.easeOut', onComplete: r }));
         if (e.body) e.body.reset(fx, fy);
         if (e.hpBar) e.hpBar.setVisible(true);
@@ -801,9 +859,10 @@
         await E.esperar(450);
         // el aullido: la cabeza arriba (su golpe, lento), la onda y el temblor; con el aullido los ojos se apagan
         if (S.anims.exists('werebear_jefe_attack1')) { e.play('werebear_jefe_attack1'); e.anims.timeScale = 0.6; }
-        sn('ck_f_garra_aullido', 1) || sn('warg_howl', 0.9, { rate: 0.7 });
-        temblor(900, 0.007);
-        S.tweens.add({ targets: ojos.concat([brillo]), alpha: 0, scaleX: 1.8, duration: 380, delay: 150 });
+        // (25/11, v15, notas 21 y 25: "el rugido, ponele otro más imponente"; "hacer énfasis en los sonidos de Garra Negra") un
+        // rugido más grave y largo, con eco de cueva; el temblor dura lo que el rugido
+        sn('ck_garra_rugido2', 1) || sn('ck_f_garra_rugido', 1) || sn('ck_f_garra_aullido', 1) || sn('warg_howl', 0.9, { rate: 0.7 });
+        temblor(2200, 0.008);
         for (let i = 0; i < 3; i++) {
           const o = S.add.ellipse(e.x, e.y - 30, 30, 18).setStrokeStyle(3, 0xffffff, 0.7).setDepth(27001);
           S.tweens.add({ targets: o, scaleX: 6, scaleY: 6, alpha: 0, duration: 700, delay: i * 180, onComplete: () => o.destroy() });
@@ -819,7 +878,7 @@
         for (let i = 0; i < 40 && window.CK_PRESENTACIONES && window.CK_PRESENTACIONES.activa && window.CK_PRESENTACIONES.activa(); i++) await E.esperar(150);
       }
       await E.esperar(500);
-      await E.dialogo(S, 'Urso', ['¡Juntos, humano! Que pague cada barrote de esa jaula.'], OSO + '_idle');
+      await E.dialogo(S, 'Urso', ['Juntos, humano. Que pague por cada uno de los míos.'], OSO + '_idle');
       E.seguir(S);
       if (aliado) aliado.busyUntil = 0;
       const g = S.enemies.getChildren().find(q => q.active && !q.isDead && q._ckGarraFinal); if (g) g.state = 'chase';
@@ -838,14 +897,38 @@
         ponerSt(S, 3); liberar(); delete f.oso_suelto; S.saveStory && S.saveStory();
         if (FOSA && FOSA.alSoltar) { try { FOSA.alSoltar(S); } catch (er) {} }
         const o = aliado && aliado.sprite; sacarAliadoSinSprite(S);
+        const si = f.urso_bando !== 0;                     // (v14) lo que se le contestó
         if (o && o.active) {
-          S.createFloatingText(o.x, o.y - 40, '¡URSO SE SUMA!', 0xffe0b0);
+          S.createFloatingText(o.x, o.y - 40, si ? '¡URSO SE SUMA!' : 'Urso vuelve al bosque', 0xffe0b0);
           sn('beast_growl', 1, { rate: 0.8 });
           S.tweens.add({ targets: o, x: o.x + 220, alpha: 0, duration: 1600, onStart: () => S.anims.exists(OSO + '_walk') && o.play(OSO + '_walk'), onComplete: () => o.destroy() });
         }
-        nota('¡Urso se suma! Ya lo podés elegir en el Libro de Héroes');
+        nota(si ? '¡Urso se suma! Elegilo en el Libro de Héroes, con el Maestre Eloy' : 'Urso vuelve al bosque: el Maestre Eloy sabe encontrarlo');
       };
-      S.openDialog('Urso', ['…Se terminó. La manada ya no tiene dueño.', 'Te debo la libertad, humano. Cuando me necesites, voy a estar.', '(Urso ya se puede elegir en el Libro de Héroes)'], fin, OSO + '_idle');
+      // (v14, nota 34) la charla larga: cómo llegó a estar encadenado, y si se suma al bando (con ck_notas_arreglos_10.js)
+      const N10 = window.CK_NOTAS_10;
+      if (!N10 || !N10.elegir) { S.openDialog('Urso', ['…Se terminó. La manada ya no tiene dueño.', 'Te debo la libertad, humano. Cuando me necesites, voy a estar.', '(Urso ya se puede elegir en el Libro de Héroes)'], fin, OSO + '_idle'); return; }
+      const habla = (quien, l, cara) => new Promise(r => S.openDialog(quien, l, r, cara));
+      const H = (typeof HEROES !== 'undefined' && HEROES[S.playerHero]) || { name: 'HÉROE' }, yo = H.name.charAt(0) + H.name.slice(1).toLowerCase();
+      (async () => {
+        await habla('Urso', ['…Se terminó. La manada ya no tiene dueño.'], OSO + '_idle');
+        await habla(yo, ['¿Por qué te tenían encadenado? Eras uno de ellos.'], S.textures.exists(S.playerHero + '_idle') ? S.playerHero + '_idle' : null);
+        await habla('Urso', [
+          'Era. Hace tres inviernos Garra Negra juntó a los clanes del norte. Quería bajar al bosque y arrasar con todo lo que camina en dos patas.',
+          'Yo dije que no. El bosque no es nuestro para quemarlo: es nuestro para cuidarlo. Algunos me siguieron.',
+          'Una noche nos cayeron encima. A los que se opusieron los mataron a todos… hermanos, cachorros. A mi compañera.',
+          'A mí no. A mí me dejaron vivo, encadenado al lado del nido, para que todos vieran lo que le pasa al que desobedece. Un trofeo.',
+          'Soy el último de los que dijimos que no.',
+          'Humano… vos rompiste mis cadenas, y peleaste a mi lado sin conocerme. El bosque sigue en peligro, y ahora sé que no se defiende solo.',
+          '¿Querés que me sume a tu bando?'
+        ], OSO + '_idle');
+        const i = await N10.elegir(S, 'Urso pregunta', [{ t: 'Sí, sumate', d: 'Urso se une al bando' }, { t: 'Seguí tu camino', d: 'por ahora no' }]);
+        fl(S).urso_bando = i === 0 ? 1 : 0;
+        if (i === 0) await habla('Urso', ['Entonces mi garra es tuya.', 'Buscá al Maestre Eloy, el de los libros del castillo: él sabe llamar a los que pelean con vos. Cuando me necesites, ahí voy a estar.', '(Urso ya se puede elegir en el Libro de Héroes, con el Maestre Eloy)'], OSO + '_idle');
+        else await habla('Urso', ['Respeto eso, humano. Voy a cuidar el bosque a mi manera.', 'Pero si un día cambiás de idea, el Maestre Eloy sabrá encontrarme.', '(Urso queda en el Libro de Héroes, con el Maestre Eloy)'], OSO + '_idle');
+        fin();
+        S.time.delayedCall(2600, () => { try { if (N10.abrirLuz) N10.abrirLuz(S); } catch (er) {} });
+      })();
     });
   };
   const sacarAliadoSinSprite = S => {
@@ -860,7 +943,8 @@
     try {
       if (a && a._ckUrso) {
         sn('ck_f_zarpazo', 0.6, { minGap: 120, rate: 0.95 + Math.random() * 0.1 });
-        if (Math.random() < 0.3) this.time.delayedCall(140, () => { if (e && e.active && !e.isDead && a.sprite.active && !a.down) this.damageEnemy(e, 1, a.sprite.x, a.sprite.y); });
+        // (v14, nota 35) pega más: muchas veces un segundo zarpazo y, a veces, uno de 2
+        if (Math.random() < 0.6) this.time.delayedCall(140, () => { if (e && e.active && !e.isDead && a.sprite.active && !a.down) this.damageEnemy(e, Math.random() < 0.3 ? 2 : 1, a.sprite.x, a.sprite.y); });
       }
     } catch (er) {}
     return r;

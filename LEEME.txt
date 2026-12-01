@@ -1,0 +1,30 @@
+VALCAIRN  ·  v1.0
+=================
+
+Cómo empezar
+------------
+1. Abrí Valcairn.html con doble clic (mejor con Chrome o Edge). No hace falta internet ni instalar nada.
+2. En la portada apretá cualquier tecla, elegí CAMPAÑA, una ranura y tu héroe.
+3. La próxima vez, CONTINUAR sigue desde el último cartel de guardado.
+
+Controles (se pueden cambiar en Opciones)
+-----------------------------------------
+  Moverse ............ W A S D o las flechas
+  Atacar ............. J o clic
+  Ataque especial .... K
+  Esquivar ........... Espacio
+  Correr ............. Shift (mantener)
+  Hablar / usar ...... T
+  Mapa ............... M
+  Habilidades ........ H (el árbol); se usan con las teclas de la barra de abajo
+  Pociones ........... las teclas que se ven abajo a la derecha
+
+Guardar
+-------
+La partida se guarda en los carteles de guardado (la taberna, los campamentos y antes de cada jefe):
+acercate y apretá T. Ahí también se descansa y se pueden dejar pociones.
+Al terminar el juego se guarda sola.
+
+La partida queda guardada en el navegador de esta computadora.
+
+Un juego de Valcairn. Hecho con el Taller de Valcairn y Phaser 3.

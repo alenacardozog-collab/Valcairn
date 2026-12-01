@@ -20,10 +20,16 @@
    - UNA SOLA VEZ POR PARTIDA: cada tarjeta que se vio queda anotada aparte de la historia (en el navegador, por partida y
      héroe), así no vuelve a salir aunque la historia vuelva atrás (Reintentar, cargar un guardado, los eventos de F4) ni
      cuando otro archivo la pide directo (Gorvak en las Afueras, Garra Negra en la Fosa). Una partida nueva empieza de cero.
-   - ARRIBA, SU TÍTULO (no "aliado" ni "jefe"): Capitán / BRUNO / de la Guardia; Rey / ALDRIC / Señor del Roble; Maestre /
+   - ARRIBA, SU TÍTULO (no "aliado" ni "jefe"): Capitán / BRUNO / de la Guardia; Rey / ALDRIC / Señor de Valcairn; Maestre /
      ELOY / de la Biblioteca… (TITULOS, abajo). Lo de abajo no repite el título; si el nombre ya lo dice (EL NIGROMANTE), arriba
      no va nada. Los que suman otros archivos (Gaspar, Garra Negra, Malakar, Azrath, los jefes del Capítulo 3) llevan arriba
      su título y abajo nada, salvo que figuren en TITULOS. */
+/* (29/11) el Rey y la princesa son de Valcairn (antes, "del Roble"). */
+/* (30/11, v6, nota 34 de notas_para_corregir (11).json: "el cartel de presentación de los héroes no sale de una vez, sino cuando
+   ellos mismos se presentan, o espera a que entren a escena en una forma dramática o tirando una frase, y ahí sale el cartel,
+   así le damos más peso a sus personajes"): la tarjeta de un personaje que habla por primera vez sale cuando termina su
+   diálogo (dijo su frase); la de un jefe, cuando ya lleva un momento a la vista (entró, rugió) y no apenas asoma. Las escenas
+   que la piden directo (Morvane, Brasagor, Malakar, Azrath…) la siguen mostrando en su momento. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype, A = window.CK_PRES_ARTE;
@@ -32,13 +38,13 @@
   // ------------------------------------------------------------------ elenco
   // colores del nombre: [arriba, medio, abajo]; banda: [oscuro, claro]
   const ELENCO = [
-    { id: 'rey', nombre: 'ALDRIC', etiqueta: 'Su Majestad', titulo: 'Rey del Roble', lado: 'aliado', fuente: 'real', tema: 'rayo',
+    { id: 'rey', nombre: 'ALDRIC', etiqueta: 'Su Majestad', titulo: 'Rey de Valcairn', lado: 'aliado', fuente: 'real', tema: 'rayo',
       dialogo: /^Rey Aldric|^El Rey\b/, colores: ['#fffbd6', '#ffd23f', '#3d8bff'], contorno: '#140c33', banda: ['#0e0b2e', '#2c2370'], acento: '#ffd23f', resp: 'thunder_epic' },
     { id: 'bruno', nombre: 'BRUNO', etiqueta: 'Aliado', titulo: 'Capitán de la Guardia', lado: 'aliado', fuente: 'guardia', tema: 'acero',
       dialogo: /Bruno/, colores: ['#ffffff', '#c9d4e3', '#5d7391'], contorno: '#0b111c', banda: ['#0f1624', '#2b3b58'], acento: '#e0413a', resp: 'sword_hit' },
     { id: 'eloy', nombre: 'ELOY', etiqueta: 'Aliado', titulo: 'Maestre de la Biblioteca', lado: 'aliado', fuente: 'real', tema: 'arcano',
       dialogo: /Eloy/, colores: ['#f6efff', '#b78cff', '#4660ff'], contorno: '#140a2a', banda: ['#120b2a', '#30205e'], acento: '#a98bff', resp: 'level_up' },
-    { id: 'elia', nombre: 'ELIA', etiqueta: 'Aliada', titulo: 'Princesa del Roble', lado: 'aliado', fuente: 'real', tema: 'brillo',
+    { id: 'elia', nombre: 'ELIA', etiqueta: 'Aliada', titulo: 'Princesa de Valcairn', lado: 'aliado', fuente: 'real', tema: 'brillo',
       dialogo: /^Princesa Elia|^Elia\b/, colores: ['#fff2f8', '#ff9cc8', '#d9962e'], contorno: '#2a0b1e', banda: ['#2a0d24', '#6b2453'], acento: '#ffc0dc', resp: 'quest_done' },
     { id: 'mira', nombre: 'MIRA', etiqueta: 'Aliada', titulo: 'Hija del mercader', lado: 'aliado', fuente: 'real', tema: 'farol',
       dialogo: /^Mira\b/, colores: ['#fffbe8', '#ffd27a', '#35b3a5'], contorno: '#0c1f24', banda: ['#0c2229', '#1f5059'], acento: '#ffd27a', resp: 'quest_done' },
@@ -300,8 +306,8 @@ body.ckp-on #ck-dialog, body.ckp-on #ck-prompt { opacity: 0 !important; transiti
   // ------------------------------------------------------------------ (v4) el título arriba, sin repetirlo
   // [arriba, abajo] por personaje ('' = no va)
   const TITULOS = {
-    rey: ['Rey', 'Señor del Roble'], bruno: ['Capitán', 'de la Guardia'], eloy: ['Maestre', 'de la Biblioteca'],
-    elia: ['Princesa', 'del Roble'], mira: ['Hija del mercader', ''], gorak: ['El Desterrado', 'orco sin clan'],
+    rey: ['Rey', 'Señor de Valcairn'], bruno: ['Capitán', 'de la Guardia'], eloy: ['Maestre', 'de la Biblioteca'],
+    elia: ['Princesa', 'de Valcairn'], mira: ['Hija del mercader', ''], gorak: ['El Desterrado', 'orco sin clan'],
     grushak: ['Caudillo', 'de los clanes'], gorvak: ['Campeón', 'del Coliseo'], kragmor: ['La Bestia', 'de las Fosas'],
     ulrak: ['Cazador de huargos', 'y Colmillo, su huargo'], nigro: ['', 'Señor de la Niebla'], esqueleto: ['Guardián', 'del Cementerio'],
     gaspar: ['Consejero del Rey', 'Señor de los mercenarios'], garra: ['Señor', 'de la manada'], brujo: ['Brujo', 'del Sello'],
@@ -503,16 +509,26 @@ body.ckp-on #ck-dialog, body.ckp-on #ck-prompt { opacity: 0 !important; transiti
       if (enCampania(this) && typeof name === 'string') {
         const c = ELENCO.find(e => e.dialogo && e.dialogo.test(name.trim()));
         const v = c && vistos(this);
-        if (c && !v[c.id]) { v[c.id] = 1; mostrar(this, c.id); }
+        // (30/11, v6) la tarjeta sale cuando termina de hablar (se presenta con su frase), no antes de que diga nada
+        if (c && !v[c.id]) { v[c.id] = 1; this._ckpTras = c.id; }
       }
     } catch (e) { console.warn('[presentaciones]', e); }
     return r;
   };
 
+  // (30/11, v6) la tarjeta del que acaba de hablar por primera vez, apenas se cierra su diálogo
+  const tras = S => {
+    if (!S._ckpTras || S._dlg || act) return;
+    const id = S._ckpTras; S._ckpTras = null;
+    try { mostrar(S, id); } catch (e) { console.warn('[presentaciones]', e); }
+  };
+  const ad0 = P.advanceDialog;
+  if (ad0) P.advanceDialog = function () { const r = ad0.apply(this, arguments); try { if (!this._dlg && this._ckpTras) tras(this); } catch (e) {} return r; };
   // primera vez que un jefe entra en pelea (en pantalla, visible y cerca o persiguiendo)
   const ue0 = P.updateEnemies;
   P.updateEnemies = function () {
     const r = ue0.apply(this, arguments);
+    try { if (this._ckpTras && !this._dlg && !this.dialogOpen) tras(this); } catch (e) {}
     try {
       const now = this.time.now;
       if (act || tapado() || this._overlay || !enCampania(this) || (this._ckpMira || 0) > now || this.dialogOpen || this._doorTransition || this._cutscene || this.isGamePaused || !this.enemies || !this.player) return r;
@@ -521,7 +537,10 @@ body.ckp-on #ck-dialog, body.ckp-on #ck-prompt { opacity: 0 !important; transiti
       const e = this.enemies.getChildren().find(e => {
         const c = e.active && !e.isDead && POR_TIPO[e.type];
         if (!c || v[c.id] || !e.visible || e.alpha < 0.6) return false;
-        if (!Phaser.Geom.Rectangle.Contains(vista, e.x, e.y)) return false;
+        if (!Phaser.Geom.Rectangle.Contains(vista, e.x, e.y)) { e._ckpVe = 0; return false; }
+        // (30/11, v6) que entre en escena primero: la tarjeta sale cuando ya lleva un rato a la vista (su entrada, su grito)
+        if (!e._ckpVe) e._ckpVe = now;
+        if (now - e._ckpVe < 1300) return false;
         return e.state === 'chase' || Phaser.Math.Distance.Between(e.x, e.y, this.player.x, this.player.y) < 240;
       });
       if (e) { const c = POR_TIPO[e.type]; v[c.id] = 1; mostrar(this, c.id); }

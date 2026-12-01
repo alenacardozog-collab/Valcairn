@@ -13,6 +13,7 @@
      fogata, y en otros lugares: la mano de truco, el locro, la miel del monte, la carreta, el «Varek estuvo aquí», el libro
      de yuyos, el mate del muñeco, la botella de agua del tocón y la taba de los orcos.
    Borrar su línea de index.html lo saca (los aldeanos vuelven al saludo de antes). Usa ck_escenas.js. */
+/* (29/11) sin las Torres de Escarcha (ahora se habla del monolito y de Sir Gaspar) y los vecinos comentan a los caballeros negros que andan por la aldea. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof STORY_NPCS === 'undefined' || !window.CK_ESCENA) return;
   const P = MainGameScene.prototype, E = window.CK_ESCENA;
@@ -140,7 +141,7 @@
       brumavieja: [['Mi primo vio luces en Brumavieja. La luz mala, dice. Mi primo también vio un dragón. Pero lo de las luces lo vieron otros.']],
       victoria: [['¡Ya lo sabe toda la aldea! Bueno, se lo conté yo, pero igual. ¡Le diste al Nigromante!']],
       cap2: [['Dicen que hay un orco que no es malo. Gorak. Yo no le creo a nadie que tenga los dientes para afuera.']],
-      fin: [['Ahora todo el mundo habla de las Torres de Escarcha. Yo ya hablaba de eso antes, que conste.']],
+      fin: [['Ahora todo el mundo habla del monolito. Yo ya hablaba de eso antes, que conste.']],
       noche: [['De noche la taberna es otra cosa. Se canta, se juega al truco y alguien siempre termina llorando por amor.']],
       lluvia: [['Llueve y se le moja la ropa tendida a la Clara. Mirá cómo corre. ¿Le aviso? No, mejor miro.']],
       heroe: { soldier: ['¿Caballero? ¿Y el caballo? ¿Lo empeñaste? A mí me podés contar.'] } },
@@ -244,7 +245,7 @@
     if (st.step >= 4) l.push('«Don Eulalio ofrece ruda contra aparecidos. Precio de amigo.»');
     if (st.step >= 7) l.push('«¡Asado en la plaza cuando vuelva la paz! Organiza Doña Ramona. Leña: Ciriaco.»');
     if (c2 >= 1) l.push('«Se buscan brazos para cargar flechas a la frontera. Preguntar por Beto, el de los barriles.»');
-    if (c2 >= 9) l.push('«El Rey paga bien por noticias de las Torres de Escarcha.»');
+    if (c2 >= 9) l.push('«Por orden de Sir Gaspar: nadie se acerca al monolito.»');
     return l.slice(-4);
   };
   const GUINOS = [
@@ -328,8 +329,9 @@
     victoria: [
       { l: [[0, '¿Es verdad que bajó al Nigromante de un solo golpe?'], [1, 'De dos, dicen. El primero fue para avisar.']] },
       { con: ['npc6'], l: [[0, 'Ya tengo la primera décima.'], [1, '¿Y cómo empieza?'], [0, '«Llegó {un forastero/una forastera} un día…»'], [1, 'Eso ya lo sabíamos todos, Anselmo.']] }],
-    cap2: [{ l: [[0, 'Los orcos queman carretas en el este.'], [1, 'Y nosotros acá, tomando mate.'], [0, 'Alguien tiene que cuidar la yerba.']] }],
-    fin: [{ l: [[0, '¿Las Torres de Escarcha? ¿Eso dónde queda?'], [1, 'Al norte del norte. Donde el frío tiene frío.']] }],
+    cap2: [{ l: [[0, 'Los orcos queman carretas en el este.'], [1, 'Y nosotros acá, tomando mate.'], [0, 'Alguien tiene que cuidar la yerba.']] },
+      { l: [[0, '¿Otra vez los de negro?'], [1, 'Los caballeros de Sir Gaspar. Dicen que cuidan el castillo.'], [0, 'A mí me cuidaron la bolsa: me la vaciaron.']] }],
+    fin: [{ l: [[0, '¿Viste las antorchas que suben al monolito de noche?'], [1, 'No vi nada. Y vos tampoco.']] }],
     noche: [{ l: [[0, '¿Escuchaste eso?'], [1, 'Es el viento.'], [0, 'El viento no aúlla.'], [1, 'Este sí.']] }]
   };
   const usadas = new Set();

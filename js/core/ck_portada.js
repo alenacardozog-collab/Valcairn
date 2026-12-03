@@ -15,6 +15,11 @@
    el prólogo, los tres capítulos y el final.
    (29/11, v7, pedido del dueño) "En el título de entrada Valcairn colocá la V en plateado y el resto sí dorado": la capitular
    va en plata (el mismo degradé de arriba a abajo, de blanco a gris acero) con contorno gris oscuro; el resto, en oro.
+   (02/12, v8, pedido del dueño: "la animación de cuando le damos clic para empezar el juego, donde sale CAMPAÑA y eso,
+   hacé que los botones de campaña y demás aparezcan escalonados en una animación sutil"): la cascada de ui-theme.css
+   nunca se veía (la regla base de los botones tiene "animation: none !important"); ahora, al abrirse el menú, cada botón
+   visible sube 14 px desde transparente, uno detrás del otro (0,11 s entre cada uno, 0,55 s cada uno). Con "menos
+   movimiento" en el sistema, aparecen sin moverse.
    Borrar la línea de index.html deja todo como antes. */
 (function () {
   const ov = document.getElementById('start-menu-overlay');
@@ -120,6 +125,12 @@ body.ck-ui2 #hero-selection-modal #hero-modal-subtitle { color: #ead9b4 !importa
 #hero-selection-modal .hero-modal-actions { margin-top: 24px !important; }
 @media (max-height: 700px) { #hero-selection-modal .hero-selection-modal-box { --hero-pic: clamp(120px, 23vh, 280px) !important; }
   #hero-selection-modal .hero-modal-actions { margin-top: 12px !important; } }
+/* (v8) los botones del menú aparecen escalonados */
+body.ck-ui2 #start-menu-overlay.sm-open .start-menu-btn:is(.start-menu-btn, #ck2-x) { animation: ckMenuEntra 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both !important;
+  animation-delay: calc(0.08s + var(--ckm-i, 0) * 0.11s) !important; }
+@keyframes ckMenuEntra { 0% { opacity: 0; transform: translateY(14px); filter: blur(1.5px) brightness(1.25); } 60% { opacity: 1; filter: none; } 100% { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { body.ck-ui2 #start-menu-overlay.sm-open .start-menu-btn:is(.start-menu-btn, #ck2-x) { animation-name: ckMenuAparece !important; } }
+@keyframes ckMenuAparece { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { body.ck-ui2 #start-menu-overlay .ck-tit .l, body.ck-ui2 #start-menu-overlay .ck-tit .pal,
   body.ck-ui2 #start-menu-overlay .ck-tit .brillo { animation: none !important; opacity: 1 !important; } }`;
   document.head.append(st);
@@ -158,7 +169,14 @@ body.ck-ui2 #hero-selection-modal #hero-modal-subtitle { color: #ead9b4 !importa
     sono = true;
     try { sfx.fx('ck_inicio', 0.8) || sfx.fx('ui_click', 0.8); } catch (e) {}
   };
-  const mira = new MutationObserver(() => { if (abierto()) golpe(); });
+  // (v8) el orden de cada botón visible, para escalonarlos al abrirse
+  const ordenar = () => {
+    let i = 0;
+    ov.querySelectorAll('.start-menu-btn').forEach(b => { if (b.offsetParent !== null || getComputedStyle(b).display !== 'none') b.style.setProperty('--ckm-i', i++); });
+  };
+  ordenar();
+  let yaOrden = false;
+  const mira = new MutationObserver(() => { if (abierto()) { if (!yaOrden) { yaOrden = true; ordenar(); } golpe(); } });
   mira.observe(ov, { attributes: true, attributeFilter: ['class'] });
 
   // joystick: lo traduce a las teclas que ya entiende el menú (game.js)

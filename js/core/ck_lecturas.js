@@ -16,9 +16,32 @@
 /* (29/11) el reino es Valcairn, la princesa es Elia y los tres cristales son los de la historia (el verde, el rojo y la sangre real), sin el "de escarcha" ni las torres de hielo. */
 /* (29/11, v4, nota 8 de notas_para_corregir (9).json) los libros que se leen se levantan: al cerrar el lector el libro vuela al
    héroe ("quedó en tu inventario") y ya no vuelve a aparecer en su lugar; se relee desde M → Inventario → "Notas y libros". */
+/* (01/12, v5, pedidos del dueño: "las notas que encontramos por el mapa cuando las tomamos no me sale el papel de la nota en
+   pantalla como la animación de los libros de códice, tendría que aparecer como la nota en pantalla y que se pueda leer de
+   allí, luego estará en el inventario" y "arreglá la animación de cuando encontramos libros con códices, el libro se
+   despliega raro, tiene glitch"):
+   - LAS NOTAS DEL PISO no abrían el lector: el panel de notas de prueba (ck_notas_prueba.js) también se llama
+     window.CK_NOTAS y tapaba al de las notas del mapa, así que acá no se encontraban (y salían en el cuadro de diálogo).
+     Ahora se buscan en CK_NOTAS_MAPA (ck_notas.js v2). Abren el papel, quedan en el inventario y cuentan en el total.
+   - LA NOTA aparece desplegándose: llega doblada, se abre en dos tiempos y se apoya, con el ruido del papel.
+   - EL LIBRO: llega cerrado (la tapa con su título), se suelta y la tapa se abre despacio mientras el libro se corre al
+     centro; la cara de adentro de la tapa es la primera página. Antes aparecía de golpe con un rebote.
+   - LAS HOJAS: al pasar, la hoja lleva la página que se va de un lado y la que llega del otro (antes era una hoja en blanco,
+     la página nueva ya estaba puesta abajo y TODO el libro volvía a aparecer transparente en cada vuelta: el glitch). */
+/* (02/12, v6, pedido: "la animación de los libros al abrirlos está bugueada, no se abren con naturalidad, igual que las
+   notas, se despliegan raro"): había DOS animaciones de entrada una encima de la otra: ésta y la de ck_lecturas_anim.js (la
+   del 24/11), que le ponía al libro su propia tapa y su propio vuelo desde el héroe, y a la nota su propio desenrollado; las
+   dos peleaban por el mismo dibujo (la nota aparecía entera, se volvía a encoger y se abría de nuevo; el libro mostraba dos
+   tapas a destiempo). Ahora la entrada es ésta sola (ck_lecturas_anim.js v2 sólo deja las chispitas), y más natural:
+   - EL LIBRO sube cerrado y se asienta; la tapa gira de una vez, con una sola curva (antes frenaba en la mitad), mientras el
+     libro se corre al centro; su cara de adentro trae la tabla de la tapa con la primera página, así lo de la izquierda
+     aparece con la tapa y no de golpe; cuando la tapa se apoya, queda el libro abierto tal cual (1,3 s).
+   - LA NOTA llega doblada en cuatro (la mitad de ancho y un tercio de alto); primero se abre a lo ancho, después se
+     despliegan los dos pliegues de abajo, uno por vez, con su sombrita de papel, y apoya; el texto aparece al final. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
+  const NM = () => window.CK_NOTAS_MAPA || (window.CK_NOTAS && window.CK_NOTAS.NOTAS ? window.CK_NOTAS : null);   // (v5)
   const ESCENA = () => window.activeGameScene || (window.game && window.game.scene && window.game.scene.scenes.find(s => s.startCampaign));
   const son = (k, v, o) => { try { return typeof sfx !== 'undefined' && sfx.fx(k, v, o); } catch (e) { return false; } };
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -127,7 +150,7 @@
   const TODOS = {}; NOTAS_COFRE.forEach(n => (TODOS[n.id] = Object.assign({ tipo: 'nota' }, n))); LIBROS.forEach(b => (TODOS[b.id] = Object.assign({ tipo: 'libro' }, b)));
   Object.values(HISTORIA).forEach(b => (TODOS[b.id] = Object.assign({ tipo: 'libro' }, b)));
   // las notas del piso de ck_notas.js también entran al registro
-  const notaDeLugar = z => { const N = window.CK_NOTAS && window.CK_NOTAS.NOTAS; return N && N[z] ? { id: 'np_' + z, tipo: 'nota', t: N[z].t, l: N[z].l, de: '' } : null; };
+  const notaDeLugar = z => { const N = NM() && NM().NOTAS; return N && N[z] ? { id: 'np_' + z, tipo: 'nota', t: N[z].t, l: N[z].l, de: '' } : null; };
   const obtener = id => TODOS[id] || (id && id.indexOf('np_') === 0 ? notaDeLugar(id.slice(3)) : null);
 
   // ================================================================== el lector
@@ -141,8 +164,23 @@
 #ck-lector .nota { position: relative; width: min(560px, 88%); max-height: 84%; overflow: auto; padding: 34px 42px 30px; box-sizing: border-box; transform: rotate(-1.2deg);
   background: radial-gradient(ellipse at 30% 20%, #f8ecd0, #ead6a8 60%, #d8bd85); color: #2e1c0e; font-family: var(--ck2-f, Grenze, serif);
   box-shadow: 0 18px 40px rgba(0,0,0,.6), inset 0 0 40px rgba(120,80,30,.35); clip-path: polygon(0 2%, 3% 0, 30% 1.2%, 60% 0, 97% 1%, 100% 4%, 99% 40%, 100% 75%, 98% 100%, 70% 98.6%, 35% 100%, 2% 98.8%, 0 96%, 1% 60%);
-  animation: cklNota .35s cubic-bezier(.2,1.2,.4,1); }
-@keyframes cklNota { from { transform: rotate(-6deg) translateY(30px) scale(.9); opacity: 0; } to { transform: rotate(-1.2deg); opacity: 1; } }
+  transform-origin: 50% 0; animation: cklNota 1.05s both; }
+/* (v6) llega doblada en cuatro y se despliega: a lo ancho y después los dos pliegues de abajo */
+@keyframes cklNota {
+  0%   { transform: translateY(46px) rotate(-5deg) scale(.5, .34); opacity: 0; filter: brightness(.78); animation-timing-function: cubic-bezier(.2,.8,.3,1); }
+  20%  { transform: translateY(0) rotate(-3deg) scale(.5, .34); opacity: 1; filter: brightness(.82); animation-timing-function: cubic-bezier(.5,0,.3,1); }
+  42%  { transform: rotate(-2.4deg) scale(1, .34); filter: brightness(.86); animation-timing-function: cubic-bezier(.5,0,.3,1); }
+  62%  { transform: rotate(-1.9deg) scale(1, .67); filter: brightness(.92); animation-timing-function: cubic-bezier(.5,0,.3,1); }
+  84%  { transform: rotate(-1.2deg) scale(1, 1.012); filter: brightness(1); animation-timing-function: ease-out; }
+  100% { transform: rotate(-1.2deg) scale(1); opacity: 1; filter: none; } }
+/* los pliegues: dos líneas de sombra donde estaba doblada, que se van al alisarse */
+#ck-lector .nota::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(180deg, transparent calc(33.3% - 3px), rgba(90,55,20,.28) 33.3%, transparent calc(33.3% + 4px), transparent calc(66.6% - 3px), rgba(90,55,20,.28) 66.6%, transparent calc(66.6% + 4px)),
+    linear-gradient(90deg, transparent calc(50% - 3px), rgba(90,55,20,.22) 50%, transparent calc(50% + 4px));
+  animation: cklPliegues 1.05s both; }
+@keyframes cklPliegues { 0%, 70% { opacity: 1; } 100% { opacity: .18; } }
+#ck-lector .nota > * { animation: cklNotaTexto 1.05s ease both; }
+@keyframes cklNotaTexto { 0%, 66% { opacity: 0; } 100% { opacity: 1; } }
 #ck-lector .nota h2 { margin: 0 0 4px; font-size: 27px; font-weight: 700; color: #4a1a0c; }
 #ck-lector .nota .de { font-size: 15px; font-style: italic; color: #7a5a3a; margin-bottom: 14px; }
 #ck-lector .nota p { margin: 0 0 12px; font-size: 19px; line-height: 1.38; }
@@ -150,8 +188,40 @@
 #ck-lector .nota .ckl-sello::after { content: '✦'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,220,200,.6); font-size: 20px; }
 #ck-lector .nota .cuenta { margin-top: 18px; font-size: 14px; color: #8a6a4a; }
 /* el libro */
-#ck-lector .libro { position: relative; width: min(860px, 94%); aspect-ratio: 16 / 10; max-height: 84%; display: flex; perspective: 1600px; animation: cklLibro .4s cubic-bezier(.2,1.2,.4,1); }
-@keyframes cklLibro { from { transform: scale(.85) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+#ck-lector .libro { position: relative; width: min(860px, 94%); aspect-ratio: 16 / 10; max-height: 84%; display: flex; perspective: 1800px; }
+/* (v5) la apertura: llega cerrado al centro, la tapa se abre y el libro se corre a su lugar (1,1 s) */
+#ck-lector .libro.abre { animation: cklLibro 1.3s both; }
+/* (v6) sube cerrado y se asienta (0–28 %); la tapa gira y el libro se corre al centro juntos, con la misma curva (28–90 %) */
+@keyframes cklLibro {
+  0%   { transform: translateX(-25%) translateY(34px) scale(.94); opacity: 0; animation-timing-function: cubic-bezier(.2,.8,.3,1); }
+  22%  { transform: translateX(-25%) translateY(0) scale(1); opacity: 1; }
+  28%  { transform: translateX(-25%) translateY(0) scale(1); animation-timing-function: cubic-bezier(.55,.05,.3,1); }
+  90%, 100% { transform: none; opacity: 1; } }
+#ck-lector .libro.abre::before { animation: cklTabla 1.3s both; }
+@keyframes cklTabla { 0%, 89.9% { clip-path: inset(-30px -30px -30px 50%); } 90%, 100% { clip-path: inset(-30px); } }
+#ck-lector .libro.abre > .pag.izq { animation: cklIzq 1.3s both; }
+@keyframes cklIzq { 0%, 89.9% { visibility: hidden; } 90%, 100% { visibility: visible; } }
+#ck-lector .libro.abre > .flecha { animation: cklFlecha 1.3s both; }
+@keyframes cklFlecha { 0%, 88% { opacity: 0; } 100% { opacity: 1; } }
+#ck-lector .tapa { position: absolute; z-index: 5; top: -14px; bottom: -18px; left: 50%; width: calc(50% + 16px); transform-origin: left center; transform-style: preserve-3d;
+  pointer-events: none; animation: cklTapa 1.3s both; }
+@keyframes cklTapa {
+  0%, 28% { transform: perspective(2200px) rotateY(0deg); animation-timing-function: cubic-bezier(.55,.05,.3,1); }
+  90%     { transform: perspective(2200px) rotateY(-180deg); visibility: visible; }
+  90.1%, 100% { transform: perspective(2200px) rotateY(-180deg); visibility: hidden; } }
+/* (sin opacidad en la tapa: una opacidad animada aplana el 3D y la cara de adentro no se ve) */
+#ck-lector .tapa .cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+#ck-lector .tapa .frente { border-radius: 0 8px 8px 0; background: var(--tapa, #7a2418);
+  box-shadow: inset 0 0 0 3px rgba(0,0,0,.35), inset 0 0 0 7px rgba(255,220,150,.28), inset 0 0 40px rgba(0,0,0,.45), 8px 14px 26px rgba(0,0,0,.5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 0 30px; box-sizing: border-box; }
+#ck-lector .tapa .frente b { font: 700 28px/1.1 var(--ck2-f, Grenze, serif); color: #f6d27a; text-shadow: 0 2px 0 rgba(0,0,0,.55); }
+#ck-lector .tapa .frente i { font: italic 16px var(--ck2-f, Grenze, serif); color: #ead29a; opacity: .85; }
+#ck-lector .tapa .frente::before, #ck-lector .tapa .frente::after { content: '✦'; color: #f6d27a; opacity: .8; font-size: 20px; }
+#ck-lector .tapa .dorso { transform: rotateY(180deg); background: var(--tapa, #7a2418); border-radius: 8px 0 0 8px;
+  box-shadow: inset 0 0 0 3px rgba(0,0,0,.35), inset 0 0 0 7px rgba(255,220,150,.25); }   /* (v6) la tabla de la tapa por dentro */
+#ck-lector .tapa .dorso .pag { position: absolute; top: 14px; bottom: 18px; left: 16px; right: 0; }
+#ck-lector .tapa .sombra { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.1)); opacity: 0; animation: cklTapaSombra 1.3s both; }
+@keyframes cklTapaSombra { 0%, 28% { opacity: 0; } 58% { opacity: .75; } 90%, 100% { opacity: 0; } }
 #ck-lector .libro::before { content: ''; position: absolute; inset: -14px -16px -18px; background: var(--tapa, #7a2418); border-radius: 8px; box-shadow: 0 20px 40px rgba(0,0,0,.65), inset 0 0 0 3px rgba(0,0,0,.35), inset 0 0 0 7px rgba(255,220,150,.25); z-index: 0; }
 #ck-lector .pag { position: relative; z-index: 1; flex: 1 1 50%; box-sizing: border-box; padding: 34px 36px 40px; overflow: hidden; color: #2e1c0e; font-family: var(--ck2-f, Grenze, serif);
   background: linear-gradient(90deg, #f3e4c2, #f8eed6 70%, #e4cf9e); }
@@ -165,9 +235,16 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
 #ck-lector .pag .num { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 14px; color: #8a6a4a; }
 #ck-lector .pag .fin { margin-top: 18px; text-align: center; color: #8a6a4a; font-size: 18px; }
 #ck-lector .pag.vacia::after { content: '❦'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 46px; color: rgba(120,80,40,.25); }
-#ck-lector .hoja { position: absolute; z-index: 3; top: 0; bottom: 0; width: 50%; transform-origin: left center; left: 50%; background: linear-gradient(90deg, #e4cf9e, #f8eed6); pointer-events: none; backface-visibility: hidden; }
-#ck-lector .hoja.va { animation: cklHoja .45s ease-in-out forwards; }
-#ck-lector .hoja.vuelve { transform-origin: right center; left: 0; animation: cklHojaV .45s ease-in-out forwards; }
+/* (v5) la hoja que pasa lleva sus dos páginas: la que se va en el frente y la que llega en el dorso */
+#ck-lector .hoja { position: absolute; z-index: 3; top: 0; bottom: 0; width: 50%; transform-origin: left center; left: 50%; pointer-events: none; transform-style: preserve-3d; }
+#ck-lector .hoja .cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; }
+#ck-lector .hoja .cara .pag { flex: 1 1 100%; }
+#ck-lector .hoja .dorso { transform: rotateY(180deg); }
+#ck-lector .hoja .cara::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(60,35,10,.35), rgba(60,35,10,0) 60%); opacity: 0; animation: cklHojaSombra .55s ease-in-out both; }
+#ck-lector .hoja.vuelve .cara::after { background: linear-gradient(270deg, rgba(60,35,10,.35), rgba(60,35,10,0) 60%); }
+@keyframes cklHojaSombra { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+#ck-lector .hoja.va { animation: cklHoja .55s cubic-bezier(.45,.05,.4,1) forwards; }
+#ck-lector .hoja.vuelve { transform-origin: right center; left: 0; animation: cklHojaV .55s cubic-bezier(.45,.05,.4,1) forwards; }
 @keyframes cklHoja { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
 @keyframes cklHojaV { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
 #ck-lector .flecha { position: absolute; z-index: 4; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; border: 2px solid #1a0f08; background: #f3e4c2; color: #4a1a0c;
@@ -190,7 +267,7 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
   };
   // las páginas del libro, de a dos: la primera izquierda lleva el título
   const paginas = x => [{ titulo: true }].concat(x.p.map(t => ({ t }))).concat([{ fin: true }]);
-  const pintarLibro = (x, voltea) => {
+  const pintarLibro = (x, voltea, desde, abre) => {
     const P_ = paginas(x), n = P_.length, i = hoja * 2;
     const una = (pg, k) => {
       if (!pg) return `<div class="pag ${k} vacia"></div>`;
@@ -200,19 +277,34 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
       return `<div class="pag ${k}"><p>${esc(pg.t)}</p>${num}</div>`;
     };
     const ult = Math.ceil(n / 2) - 1;
-    caja.innerHTML = `<div class="libro" style="--tapa:${x.color || '#7a2418'}">${una(P_[i], 'izq')}${una(P_[i + 1], 'der')}` +
+    // (v5) mientras pasa la hoja: abajo quedan la página vieja del lado que se tapa y la nueva del otro; la hoja lleva las
+    // dos que se mueven (frente: la que se va; dorso: la que llega)
+    let izq = P_[i], der = P_[i + 1], extra = '';
+    if (voltea && desde !== undefined && desde !== hoja) {
+      const j = desde * 2;
+      if (voltea === 'va') { izq = P_[j]; extra = `<div class="hoja va"><div class="cara frente">${una(P_[j + 1], 'der')}</div><div class="cara dorso">${una(P_[i], 'izq')}</div></div>`; }
+      else { der = P_[j + 1]; extra = `<div class="hoja vuelve"><div class="cara frente">${una(P_[j], 'izq')}</div><div class="cara dorso">${una(P_[i + 1], 'der')}</div></div>`; }
+    }
+    if (abre) extra += `<div class="tapa"><div class="cara frente"><b>${esc(x.t)}</b>${x.autor ? `<i>${esc(x.autor)}</i>` : ''}</div><div class="cara dorso">${una(P_[i], 'izq')}<div class="sombra"></div></div></div>`;
+    caja.innerHTML = `<div class="libro${abre ? ' abre' : ''}" style="--tapa:${x.color || '#7a2418'}">${una(izq, 'izq')}${una(der, 'der')}` +
       `<div class="flecha izq${hoja <= 0 ? ' no' : ''}">‹</div><div class="flecha der${hoja >= ult ? ' no' : ''}">›</div>` +
-      (voltea ? `<div class="hoja ${voltea}"></div>` : '') + '</div>' +
+      extra + '</div>' +
       `<div class="ayuda"><b>← →</b> pasar la hoja · <b>T</b> o <b>ESC</b> cerrar</div>`;
     caja.querySelector('.flecha.izq').onclick = () => pasar(-1);
     caja.querySelector('.flecha.der').onclick = () => pasar(1);
+    // al terminar de pasar (o de abrirse), el libro queda quieto con sus dos páginas
+    const h = caja.querySelector('.hoja');
+    if (h) h.addEventListener('animationend', e => { if (e.target === h && actual === x && hoja * 2 === i) pintarLibro(x); });
+    const tp = caja.querySelector('.tapa');
+    if (tp) tp.addEventListener('animationend', e => { if (e.target === tp) { tp.remove(); const lb = caja.querySelector('.libro'); if (lb) lb.classList.remove('abre'); } });
   };
   const pasar = d => {
     if (!actual || actual.tipo !== 'libro') return;
     const ult = Math.ceil(paginas(actual).length / 2) - 1, h = Math.max(0, Math.min(ult, hoja + d));
     if (h === hoja) return;
+    const desde = hoja;
     hoja = h; son('page_flip', 0.6, { rate: 0.9 + Math.random() * 0.2 });
-    pintarLibro(actual, d > 0 ? 'va' : 'vuelve');
+    pintarLibro(actual, d > 0 ? 'va' : 'vuelve', desde);
   };
   const cola = [];
   const abrir = (S, x, extra, fin) => {
@@ -222,8 +314,8 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
     if (S._overlay && S._overlay !== 'ck-lector') return false;
     if (!S._overlay && S.openOverlay && !S.openOverlay('ck-lector')) return false;
     actual = x; hoja = 0; alCerrar = fin || null;
-    if (x.tipo === 'libro') { pintarLibro(x); son('book_open', 0.6) || son('page_flip', 0.6); }
-    else { pintarNota(x, extra); son('page_flip', 0.7); }
+    if (x.tipo === 'libro') { pintarLibro(x, null, undefined, true); setTimeout(() => son('book_clasp', 0.45), 280); setTimeout(() => son('book_open', 0.6) || son('page_flip', 0.6), 380); }
+    else { pintarNota(x, extra); [220, 470, 680].forEach((ms, i) => setTimeout(() => son('page_flip', [0.55, 0.45, 0.4][i], { rate: [1.15, 1.3, 1.4][i] }), ms)); }
     caja.classList.add('on');
     // queda leído
     const s = st(S); if (s) { const f = fl(s); f.lecturas = f.lecturas || {}; if (!f.lecturas[x.id]) { f.lecturas[x.id] = Date.now(); S.saveStory && S.saveStory(); } }
@@ -254,7 +346,7 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
   const od0 = P.openDialog;
   P.openDialog = function (name, lines, onEnd, face) {
     try {
-      const N = window.CK_NOTAS && window.CK_NOTAS.NOTAS;
+      const N = NM() && NM().NOTAS;
       if (N && !face && Array.isArray(lines) && /Notas encontradas/.test(lines[lines.length - 1] || '')) {
         const z = Object.keys(N).find(k => N[k].t === name);
         if (z) { const x = notaDeLugar(z); if (abrir(this, x, lines[lines.length - 1].replace(/[()]/g, ''), onEnd)) return; }
@@ -267,7 +359,7 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
   const R = () => window.CK_ROMPIBLES;
   const notaParaCofre = (S, zona) => {
     const s = st(S), f = fl(s), leidas = f.notas || {}, lect = f.lecturas || {};
-    if (window.CK_NOTAS && window.CK_NOTAS.NOTAS[zona] && !leidas[zona]) return { x: notaDeLugar(zona), lugar: zona };
+    if (NM() && NM().NOTAS[zona] && !leidas[zona]) return { x: notaDeLugar(zona), lugar: zona };
     const n = NOTAS_COFRE.find(n => !lect[n.id]);
     return n ? { x: TODOS[n.id] } : null;
   };
@@ -332,8 +424,8 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
         // un rincón al que se llega caminando (el mismo buscador de ck_notas.js); que dos libros o la nota no queden pegados
         const otros = aca.filter(o => pos[o.id]).map(o => pos[o.id]).concat(f.notas_pos && f.notas_pos[zona] ? [f.notas_pos[zona]] : []);
         let p = null, cualquiera = null;
-        for (let k = 0; k < 24 && window.CK_NOTAS && window.CK_NOTAS.elegir; k++) {
-          const q = window.CK_NOTAS.elegir(S, zona); if (q && !cualquiera) cualquiera = q;
+        for (let k = 0; k < 24 && NM() && NM().elegir; k++) {
+          const q = NM().elegir(S, zona); if (q && !cualquiera) cualquiera = q;
           if (q && !otros.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 40)) { p = q; break; }
         }
         if (!p && cualquiera) {
@@ -451,7 +543,7 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
     Object.keys(N).forEach(z => { const id = 'np_' + z; if (!L[id] && notaDeLugar(z)) ids.push(id); });
     return ids.map(obtener).filter(Boolean).sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'libro' ? -1 : 1));
   };
-  const total = () => NOTAS_COFRE.length + LIBROS.length + Object.keys(HISTORIA).length + ((window.CK_NOTAS && window.CK_NOTAS.TOTAL) || 0);
+  const total = () => NOTAS_COFRE.length + LIBROS.length + Object.keys(HISTORIA).length + ((NM() && NM().TOTAL) || 0);
   // (23/11, v2) otros archivos pueden sumar un libro (con zona, aparece en ese lugar como los demás; sin zona, sólo se abre
   // con abrir): lo usa ck_brumavieja_historia.js para el diario de Varek en la capilla
   const sumar = b => { if (!b || !b.id || TODOS[b.id]) return TODOS[b && b.id] || null; TODOS[b.id] = Object.assign({ tipo: 'libro' }, b); if (b.zona) LIBROS.push(b); return TODOS[b.id]; };

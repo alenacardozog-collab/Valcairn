@@ -12,12 +12,14 @@
    - Arreglos del cuadro: dice "AJUSTES DE VALCAIRN"; la dificultad elegida se ve marcada; desde la pausa, OPCIONES Y TECLAS
      se abría DETRÁS del cuadro de la pausa (no se veía): ahora queda adelante; en la pausa, "CONTINUAR" y "PAUSA" (antes
      "CONTINUAR BATALLA" y "PAUSA DE BATALLA").
-   Va después de ck_dificultad.js y ck_ayudas.js. Borrar su línea de index.html lo saca. */
+   Va después de ck_dificultad.js y ck_ayudas.js. Borrar su línea de index.html lo saca.
+   (01/12, v2, pedido del dueño: "ponle opción de autoguardado, y que ésta pueda ser desactivada si el jugador desea hacerlo
+   manual"): JUEGO · AUTOGUARDADO (SÍ de fábrica). Lo usa ck_partidas.js v3 (CK_OPCIONES.O.autoguardado). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
   const CLAVE = 'ck_opciones_v1';
-  const FABRICA = { amb: 1, fondo: true, brillo: 100, sacudida: 'normal', destellos: true, numeros: true, minimapa: true, texto: 'normal', ayudas: true };
+  const FABRICA = { amb: 1, fondo: true, brillo: 100, sacudida: 'normal', destellos: true, numeros: true, minimapa: true, texto: 'normal', ayudas: true, autoguardado: true };
   const O = Object.assign({}, FABRICA);
   try { const g = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g && typeof g === 'object') Object.keys(FABRICA).forEach(k => { if (typeof g[k] === typeof FABRICA[k]) O[k] = g[k]; }); } catch (e) {}
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(O)); } catch (e) {} };
@@ -152,6 +154,7 @@ body.ck-ui2 #options-modal .ck-dif button:not(.on) { opacity: 0.72; }`;
     const jue = document.createElement('div'); jue.className = 'volume-panel ck-op-panel';
     jue.appendChild(fila('copy', 'TEXTO', 'Velocidad de los diálogos', elegir('texto', [['lento', 'LENTO'], ['normal', 'NORMAL'], ['rapido', 'RÁPIDO'], ['ya', 'DE UNA']])));
     jue.appendChild(fila('bulb', 'AYUDAS', 'Carteles de cómo se juega', elegir('ayudas', SINO)));
+    jue.appendChild(fila('save', 'AUTOGUARDADO', 'Guarda solo al avanzar y al cambiar de lugar', elegir('autoguardado', SINO)));
     const pie = document.createElement('div'); pie.className = 'ck-op-pie';
     pie.innerHTML = '<button type="button" class="dev-btn" id="ck-op-fabrica">VOLVER A LO DE FÁBRICA</button>';
     ancla.parentNode.insertBefore(divisor('PANTALLA'), ancla);

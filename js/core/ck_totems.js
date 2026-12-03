@@ -32,7 +32,11 @@
    v3 (23/11, el dueño eligió la letra de píxel, opción 3): el "T · Guardar" de arriba del cartel es la pastilla de
    ck_letra_pixel.js (CK_LETRA.pastilla: fondo oscuro, esquinas de píxel, la tecla en ámbar, letra Pixuf).
    Necesita ck_partidas.js v2. Borrar su línea de index.html saca los carteles y la partida vuelve a guardarse sola, como
-   antes (ck_partidas.js mira window.CK_TOTEMS, que se sigue llamando así; CK_CARTELES es lo mismo). */
+   antes (ck_partidas.js mira window.CK_TOTEMS, que se sigue llamando así; CK_CARTELES es lo mismo).
+   v4 (01/12, pedido del dueño: "cuando guardamos partida ya sea en los carteles o durmiendo, nos da a elección en qué ranura
+   guardar"): GUARDAR PARTIDA muestra las tres ranuras en la misma ventana (la de esta partida marcada; en otra con algo,
+   pregunta antes de pisarla) y guarda en la elegida (ck_partidas.js v3, guardarEn). Las camas: al despertar se abre la
+   ventana para elegir (o no guardar). En una partida de prueba sigue sin escribir nada. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof Phaser === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -215,7 +219,7 @@
     const host = document.getElementById('game-wrapper') || document.body;
     if (!el) {
       el = document.createElement('div'); el.id = 'ck-totem';
-      el.innerHTML = '<div class="ck-win"><h3>Punto de guardado</h3><p class="ckt-info"></p><button class="ckt-guardar">Guardar partida y descansar</button><div class="ckt-nota"></div>' +
+      el.innerHTML = '<div class="ck-win"><h3>Punto de guardado</h3><p class="ckt-info"></p><button class="ckt-guardar">Guardar partida y descansar</button><div class="ckt-ranuras" hidden></div><div class="ckt-nota"></div>' +
         '<h4>Pociones guardadas en los carteles</h4><div class="ckt-baul"></div><button class="ck-close">Cerrar (T / Esc)</button></div>';
       host.appendChild(el);
     } else if (el.parentElement !== host) host.appendChild(el);
@@ -236,6 +240,14 @@
       : r && r.story && r.story.savedAt ? 'Último guardado: ' + hace(Date.now() - r.story.savedAt) + (sinG(S) ? ' · hay cosas sin guardar' : '') : 'Guardá acá para volver a este punto al continuar.';
     const enc = bestiasEncima(S);
     const bt = el.querySelector('.ckt-guardar'); bt.disabled = enc;
+    // (v4) eligiendo la ranura: la lista en lugar del botón
+    const rs = el.querySelector('.ckt-ranuras');
+    if (rs) {
+      const eligiendo = !!(S._ckEligeRanura && !enc && PT() && PT().pintarGuardar);
+      bt.style.display = eligiendo ? 'none' : ''; rs.hidden = !eligiendo;
+      if (eligiendo) PT().pintarGuardar(rs, S, i => guardar(S, i), { volver: () => { S._ckEligeRanura = false; pintar(S); } });
+      else rs.innerHTML = '';
+    }
     el.querySelector('.ckt-nota').textContent = nota || (enc ? 'No se puede guardar con bestias encima.' : '');
     const B = baul(s), inv = s.inv || (s.inv = { potion: 0, elixir: 0 });
     el.querySelector('.ckt-baul').innerHTML = [['potion', 'Poción roja', 'Cura 1 corazón · Z'], ['elixir', 'Elixir', 'Vida completa · X']].map(([k, n, d]) =>
@@ -269,19 +281,35 @@
     }
     return { zona: t.z, x: Math.round(t.x - t.ax), y: Math.round(t.y - t.ay + 30) };
   };
-  const guardar = S => {
-    if (!S.story || bestiasEncima(S)) return pintar(S);
+  const guardar = (S, i) => {
+    if (!S.story || bestiasEncima(S)) { S._ckEligeRanura = false; return pintar(S); }
+    // (v4) primero se elige la ranura (no en una partida de prueba: ahí no se escribe nada)
+    const PA = PT(), elige = PA && PA.guardarEn && PA.activa && PA.activa() !== null && !prueba();
+    if (elige && i === undefined) { S._ckEligeRanura = true; return pintar(S); }
+    S._ckEligeRanura = false;
     const t = S._ckTotem, lugar = t ? llegada(S, t) : null;   // (al continuar, parado junto al cartel)
     S.health = S.maxHealth; if (S.maxStamina) S.stamina = S.maxStamina;
-    const ok = guardarYa(S, lugar);
+    const ok = elige ? PA.guardarEn(S, i, lugar) : guardarYa(S, lugar);
     try { S.updateHUD && S.updateHUD(); S.updateStaminaBar && S.updateStaminaBar(); } catch (e) {}
     if (t) efecto(S, t);
     const J = window.CK_SONIDOS_JEFES; if (!(J && J.tocar && J.tocar('jf_guardado', 0.9))) son('quest_done', 0.8);
     S.createFloatingText(S.player.x, S.player.y - 50, ok ? '✦ PARTIDA GUARDADA ✦' : 'Prueba: no se guarda', ok ? 0xffe2a0 : 0xfde68a);
-    pintar(S, ok ? 'Guardado. Vida y aguante llenos.' : '');
+    pintar(S, ok ? (elige ? 'Guardado en la ranura ' + (i + 1) + '. Vida y aguante llenos.' : 'Guardado. Vida y aguante llenos.') : '');
   };
   // las camas (ck_camas.js, ck_salas_castillo.js): guardar al dormir, donde está el héroe
-  const guardarDescanso = S => { try { return guardarYa(S); } catch (e) { return false; } };
+  // (v4) con ranuras: al despertar se abre la ventana para elegir dónde (o no guardar); el cartel de la cama ya no dice
+  // "partida guardada" porque todavía no se eligió
+  const guardarDescanso = S => {
+    try {
+      const PA = PT();
+      if (PA && PA.elegirYGuardar && PA.activa && PA.activa() !== null && !prueba()) {
+        const lugar = PA.lugarActual ? PA.lugarActual(S) : null;
+        S.time.delayedCall(1900, () => PA.elegirYGuardar(S, lugar, 'Descansaste · guardar la partida'));
+        return false;
+      }
+      return guardarYa(S);
+    } catch (e) { return false; }
+  };
   const efecto = (S, t) => {
     const E = t.E;
     const anillo = S.add.ellipse(t.x, t.y - 2, 20, 8).setStrokeStyle(2, E.halo, 1).setBlendMode(Phaser.BlendModes.ADD).setDepth(t.y + 3);
@@ -295,6 +323,7 @@
   };
   const abrirMenu = S => {
     asegurarUI();
+    S._ckEligeRanura = false;
     if (!S.openOverlay || !S.openOverlay('ck-totem')) return false;
     son('book_open', 0.4, { rate: 1.3 });
     pintar(S); return true;

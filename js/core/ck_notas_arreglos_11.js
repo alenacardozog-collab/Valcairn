@@ -14,6 +14,9 @@
           suenan), otras una poción roja (va a la bolsa, tecla Z) y la mayoría nada. En promedio dan un poco menos que antes
           (45 % monedas, un poco más que su premio de siempre; 12 % poción), así la tienda no se regala. Quedan 30 s.
    Va después de ck_eloy_monje.js. Borrar su línea de index.html lo saca. (Nuevo: v1.) */
+/* (01/12, v3, pedido del dueño: "los ítems que sueltan los enemigos al morir, que sean un poco más pequeños, algunos son más
+   grandes incluso que nuestro personaje"): el héroe mide unos 26 px del mundo y el corazón que cae medía 21, la poción 12 y
+   las monedas 9. Ahora: corazón 13 px (×0,8), poción 10 (×1) y monedas 7 (×1). Los trofeos de los jefes, en ck_trofeos.js v3. */
 /* (29/11) los jefes dejan siempre sus monedas (antes caían al piso sólo a veces, como las de cualquier bestia, y un jefe podía no dejar nada): se suman de una. Y a las demás bestias ya no les sale el "+N monedas" de ck_golpes.js cuando sus monedas quedan en el piso (se veía un premio que no se cobraba). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
@@ -163,7 +166,7 @@
     const n = tipo === 'monedas' ? Math.max(1, Math.min(4, Math.round(valor / 3))) : 1;
     for (let i = 0; i < n; i++) {
       const k = tipo === 'monedas' ? texMoneda(S) : texPocion(S);
-      const sp = S.add.image(x, y - 10, k).setScale(tipo === 'monedas' ? 1.3 : 1.25).setDepth(y + 1);
+      const sp = S.add.image(x, y - 10, k).setScale(1).setDepth(y + 1);   // (v3) más chicos: el héroe mide unos 26 px
       const dx = R(-20, 20), dy = R(-6, 10), it = { sp, tipo, valor: tipo === 'monedas' ? (i === 0 ? valor - Math.floor(valor / n) * (n - 1) : Math.floor(valor / n)) : 1, listo: S.time.now + 450, hasta: S.time.now + 30000 };
       S.tweens.add({ targets: sp, x: x + dx, duration: 420, ease: 'Linear' });
       S.tweens.add({ targets: sp, y: y - 10 - R(14, 24), duration: 200, ease: 'Quad.easeOut', onComplete: () => {
@@ -185,7 +188,7 @@
       if (now < it.listo || S.dialogOpen || S._ckEscena || S.isDead) return;
       if (Math.hypot(sp.x - px, (sp.y - py) * 1.4) > 30) return;
       it.yendo = true;
-      S.tweens.add({ targets: sp, x: S.player.x, y: S.player.y - 12, scale: 0.6, duration: 200, ease: 'Quad.easeIn', onComplete: () => {
+      S.tweens.add({ targets: sp, x: S.player.x, y: S.player.y - 12, scale: 0.5, duration: 200, ease: 'Quad.easeIn', onComplete: () => {
         sp.destroy();
         const s = S.story; if (!s) return;
         if (it.tipo === 'monedas') {
@@ -255,6 +258,14 @@
       if (zona(S) === ZCAMINO) { S.time.delayedCall(300, () => abrir13(S)); S.time.delayedCall(1300, () => abrir13(S)); }
       S._ck20Rotos = -1;
     } catch (e) {}
+    return r;
+  };
+  // (v3) el corazón que cae, más chico (el de enemies.js va a ×1,3: 21 px, casi el alto del héroe)
+  const hp0 = P.spawnHeartPickup;
+  if (hp0) P.spawnHeartPickup = function () {
+    const g = this.heartPickups, antes = g ? g.getChildren().slice() : [];
+    const r = hp0.apply(this, arguments);
+    try { if (g) g.getChildren().forEach(h => { if (antes.indexOf(h) < 0 && h.active) { h.setScale(0.8); if (h.body) h.body.setSize(16, 16); } }); } catch (e) {}
     return r;
   };
 })();

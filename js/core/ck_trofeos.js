@@ -15,6 +15,9 @@
 /* (30/11, v2, nota 27 de notas_para_corregir (11).json): la obtención tiene su momento: el héroe levanta el trofeo sobre la
    cabeza con rayos de luz y fanfarria, arriba sale el cartel "TROFEO DE JEFE" (dibujo, nombre y frase) y después el trofeo
    baja al inventario con su aviso ("… · al inventario (I)"). Espera a que termine la escena o el diálogo que esté. */
+/* (01/12, v3, pedido del dueño: "los ítems que sueltan los enemigos al morir, que sean un poco más pequeños, algunos son más
+   grandes incluso que nuestro personaje"): el trofeo en el piso medía 40 px (el héroe, unos 26) y sobre la cabeza 51.
+   Ahora 19 px en el piso (×0,6) y 26 sobre la cabeza (×0,82), con el brillo y los rayos a la par. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -57,12 +60,12 @@
   const lucir = (S, t, x, y) => {
     const k = textura(S, t.id);
     if (!k || !S.add) return;
-    const halo = S.add.ellipse(x, y + 2, 38, 13, 0xffd36a, 0.35).setDepth(y - 1).setBlendMode(Phaser.BlendModes.ADD);
-    const luz = S.add.circle(x, y - 16, 20, 0xffe7a0, 0.22).setDepth(y).setBlendMode(Phaser.BlendModes.ADD);
-    const pz = S.add.image(x, y - 30, k).setScale(1.25).setDepth(y + 1);
-    S.tweens.add({ targets: pz, y: y - 70, duration: 260, ease: 'Quad.easeOut', yoyo: false, onComplete: () => {
+    const halo = S.add.ellipse(x, y + 2, 26, 9, 0xffd36a, 0.35).setDepth(y - 1).setBlendMode(Phaser.BlendModes.ADD);
+    const luz = S.add.circle(x, y - 10, 13, 0xffe7a0, 0.22).setDepth(y).setBlendMode(Phaser.BlendModes.ADD);
+    const pz = S.add.image(x, y - 24, k).setScale(0.6).setDepth(y + 1);   // (v3) 19 px
+    S.tweens.add({ targets: pz, y: y - 50, duration: 260, ease: 'Quad.easeOut', yoyo: false, onComplete: () => {
       if (!pz.active) return;
-      S.tweens.add({ targets: pz, y: y - 14, duration: 420, ease: 'Bounce.easeOut' });
+      S.tweens.add({ targets: pz, y: y - 9, duration: 420, ease: 'Bounce.easeOut' });
     } });
     S.tweens.add({ targets: [halo, luz], alpha: { from: 0.15, to: 0.55 }, duration: 520, yoyo: true, repeat: 3 });
     const chispas = S.time.addEvent({ delay: 160, repeat: 12, callback: () => {
@@ -103,14 +106,14 @@
     if ((S._ckEscena || S.dialogOpen || S._overlay || S._doorTransition || S.isDead) && n < 120) { S.time.delayedCall(250, () => ceremonia(S, t, n + 1)); return; }
     const k = textura(S, t.id); if (!k) return;
     const C = window.CK_CABEZA ? window.CK_CABEZA(S) : { x: S.player.x, y: S.player.y - 40 };
-    const y0 = C.y - 22;
+    const y0 = C.y - 14;   // (v3) el trofeo es más chico: más cerca de la cabeza
     const rayos = S.add.graphics().setDepth(29400).setBlendMode(Phaser.BlendModes.ADD).setPosition(C.x, y0);
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; rayos.fillStyle(0xffe08a, i % 2 ? 0.22 : 0.4).fillTriangle(0, 0, Math.cos(a - 0.09) * 46, Math.sin(a - 0.09) * 46, Math.cos(a + 0.09) * 46, Math.sin(a + 0.09) * 46); }
-    rayos.setScale(0.2);
+    rayos.setScale(0.14);
     const pz = S.add.image(C.x, y0, k).setDepth(29410).setScale(0.3);
-    S.tweens.add({ targets: rayos, scale: 1, duration: 420, ease: 'Back.easeOut' });
+    S.tweens.add({ targets: rayos, scale: 0.7, duration: 420, ease: 'Back.easeOut' });
     S.tweens.add({ targets: rayos, angle: 360, duration: 6000, repeat: -1 });
-    S.tweens.add({ targets: pz, scale: 1.6, duration: 420, ease: 'Back.easeOut' });
+    S.tweens.add({ targets: pz, scale: 0.82, duration: 420, ease: 'Back.easeOut' });   // (v3) 26 px, el alto del héroe
     son('ck_fanfarria', 0.55) || son('quest_done', 0.7, { rate: 0.9 });
     son('chest_open', 0.4, { rate: 1.3 });
     const chispas = S.time.addEvent({ delay: 120, repeat: 18, callback: () => {
@@ -119,7 +122,7 @@
       S.tweens.add({ targets: d, y: d.y - 16, alpha: 0, angle: 90, duration: 650, onComplete: () => d.destroy() });
     } });
     // el héroe y lo que lleva lo siguen
-    const sigue = () => { if (!pz.active || !S.player) return; const c = window.CK_CABEZA ? window.CK_CABEZA(S) : { x: S.player.x, y: S.player.y - 40 }; pz.setPosition(c.x, c.y - 22); rayos.setPosition(c.x, c.y - 22); };
+    const sigue = () => { if (!pz.active || !S.player) return; const c = window.CK_CABEZA ? window.CK_CABEZA(S) : { x: S.player.x, y: S.player.y - 40 }; pz.setPosition(c.x, c.y - 14); rayos.setPosition(c.x, c.y - 22); };
     S.events.on('postupdate', sigue);
     // el cartel
     cssCartel();
@@ -132,8 +135,8 @@
     S.time.delayedCall(2700, () => {
       el.classList.remove('on'); setTimeout(() => el.remove(), 600);
       try { chispas.remove(); } catch (e) {}
-      S.tweens.add({ targets: rayos, alpha: 0, scale: 0.4, duration: 300, onComplete: () => rayos.destroy() });
-      S.tweens.add({ targets: pz, scale: 0.4, alpha: 0, y: pz.y + 18, duration: 420, ease: 'Quad.easeIn', onComplete: () => {
+      S.tweens.add({ targets: rayos, alpha: 0, scale: 0.28, duration: 300, onComplete: () => rayos.destroy() });
+      S.tweens.add({ targets: pz, scale: 0.25, alpha: 0, y: pz.y + 18, duration: 420, ease: 'Quad.easeIn', onComplete: () => {
         S.events.off('postupdate', sigue); pz.destroy();
         son('coin', 0.4, { rate: 0.8 });
         try { const TX = window.CK_TEXTOS; if (TX && TX.avisar) TX.avisar({ k: 'trofeo:' + t.id, n: 1, txt: () => 'Trofeo: ' + t.n + ' · al inventario (I)' }); } catch (e) {}

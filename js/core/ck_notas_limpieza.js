@@ -24,6 +24,10 @@
      ck_castillo_guerra.js, ck_cierre_cap2.js y los demás), por su número de nota exacto.
    - TANDA 11 (30/11, v11): las 10 notas de notas_para_corregir (12).json (la muralla con Elia, Lancent en el salón, la tensión
      después de las peleas del castillo, el gólem que trepa y Bruno que salta), por su número de nota exacto.
+   - TANDA 12 (02/12, v12, pedido: "limpiá las notas del juego"): las 9 notas de notas_para_corregir (13).json (el sendero de
+     la Aldea a Brumavieja, Seravel y la entrada de los jefes, el jardinero y más bichos en el jardín, la muralla al final, la
+     viñeta de "Son… demasiados" y el gólem detrás del muro), hechas el 01–02/12 (ck_notas_arreglos_17.js,
+     ck_reino_criaturas.js v4, ck_castillo_guerra.js v3), por su número de nota exacto.
    Cada tanda se borra UNA sola vez: queda anotado en el navegador (localStorage) y no vuelve a borrar nada. Las notas nuevas
    (las que se hagan después) no se tocan. Se puede sacar su línea de index.html cuando quieras. */
 (function () {
@@ -82,6 +86,10 @@
     { marca: 'ck_notas_limpias_20261130_12', hasta: 1796078611466, ids: [
     'mx3uty4qad86', 'mx3usmuj4a1k', 'mx3usc4y70mh', 'mx3uqt14788n', 'mx3uplqhbphn', 'mx3unt65m97d', 'mx3umv7i0vgq', 'mx3ulvycexw9',
     'mx3uis9gtk4y', 'mx3uifbgg5l3'
+    ] },
+    { marca: 'ck_notas_limpias_20261202_13', hasta: 1796175742201, ids: [
+    'mx5gnsopnxed', 'mx5gmbrx8pyd', 'mx5glpheo9yb', 'mx5gig9bvqeb', 'mx5gi8idp11k', 'mx5ggz5jvs0n', 'mx5geyvkcsrc', 'mx5gdtt64a0m',
+    'mx5gd9nnbivj'
     ] }
   ];
   const pendientes = TANDAS.filter(t => { try { return !localStorage.getItem(t.marca); } catch (e) { return false; } });

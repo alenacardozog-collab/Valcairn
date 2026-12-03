@@ -8,6 +8,10 @@
      Doña Rosa, la posadera, golpea, entra y le cuenta que el Rey lo espera. Ella se queda en la posada para charlar.
    Borrar su línea de index.html lo saca (la partida empieza en la aldea, como antes). Usa ck_escenas.js. */
 /* (29/11) el reino es Valcairn (antes, "El Reino del Roble"); la aldea sigue siendo la Aldea del Roble. */
+/* v6 (01/12): si la historia ya se contó en el Libro de Héroes (ck_intro_libro.js), los pergaminos no salen; el despertar
+   en la posada sigue igual. */
+/* v7 (01/12, noche): después del relato, la fiesta espera la pantalla negra con el caballero que galopa
+   (CK_INTRO_LIBRO.carga) y aparece con un fundido. */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_ESCENA) return;
   const P = MainGameScene.prototype, E = window.CK_ESCENA;
@@ -230,7 +234,7 @@
     if (pend && st && st.step === 0 && !(st.flags && st.flags.intro) && !(st.xp > 0) && !this._ckIrA) {
       const S = this;
       S._ckEscena = true;                   // quieto mientras se leen los pergaminos
-      mostrarIntro(S).then(() => { S._ckEscena = false; if (S.story) { if (window.CK_PROLOGO && CK_PROLOGO.trasIntro) CK_PROLOGO.trasIntro(S, despertar); else despertar(S); } });   // (10/11) ck_prologo.js: festejo y Pipo
+      ((window.CK_INTRO_LIBRO && CK_INTRO_LIBRO.contado(S)) ? (CK_INTRO_LIBRO.carga ? CK_INTRO_LIBRO.carga(S) : Promise.resolve()) : mostrarIntro(S)).then(() => { S._ckEscena = false; if (S.story) { if (window.CK_PROLOGO && CK_PROLOGO.trasIntro) CK_PROLOGO.trasIntro(S, despertar); else despertar(S); } });   // (10/11) ck_prologo.js: festejo y Pipo
     }
     return r;
   };

@@ -12,7 +12,13 @@
    a la mitad del cuadro: quedaban dibujados unos 55 px más arriba de donde estaban (Bruno y los soldados caminaban por el
    foso, sobre las paredes…). Ahora cada actor se para con SUS PIES en el punto (se mide el primer cuadro del dibujo) y el
    globito sale sobre su cabeza. Y al caminar, si la línea recta pasa por algo que choca (un pozo, un carro, una pared), van
-   por el camino libre del mapa (el mismo que usan los guardias y las bestias), siempre que el rodeo no sea mucho más largo. */
+   por el camino libre del mapa (el mismo que usan los guardias y las bestias), siempre que el rodeo no sea mucho más largo.
+   (01/12, v6, pedido del dueño: "cuando estoy en medio de la cinemática y le doy salir al juego me manda al menú principal
+   pero el juego sigue andando"): al salir al menú la escena seguía detrás (la cámara entraba a la taberna, sonaban el fuego
+   y los globitos). Ahora salir al menú CORTA las escenas: las piezas que estaban esperando (esperar, caminar, globo,
+   diálogo, cámara) no vuelven nunca y las que se llamen estando en el menú no hacen nada; los personajes y globitos de la
+   escena se borran y los temporizadores que se armaron durante la escena se cancelan. Al empezar o continuar una partida
+   todo vuelve a andar. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -59,8 +65,40 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
   const lock0 = P.combatLocked;
   P.combatLocked = function () { return !!this._ckEscena || lock0.apply(this, arguments); };
 
+  // ------------------------------------------------------------------ (v6) salir al menú corta las escenas
+  let VUELTA = 0, MENU = false;
+  const ACT = new Set(), EVS = new Set(), CORTES = new Set();
+  const nunca = () => new Promise(() => {});
+  const vale = g => g === VUELTA && !MENU;
+  const enMenu = S => { if (MENU && S && S.gameStarted) MENU = false; return MENU; };
+  // los temporizadores de Phaser que se arman mientras corre una escena quedan anotados (para cancelarlos al salir)
+  const anotar = S => {
+    const T = S && S.time; if (!T || T._ckAnota) return;
+    const ae = T.addEvent;
+    T.addEvent = function () {
+      const ev = ae.apply(this, arguments);
+      try {
+        if (S._ckEscena && ev) {
+          EVS.add(ev);
+          if (EVS.size > 400) EVS.forEach(e => { if (!e.loop && e.hasDispatched) EVS.delete(e); });
+        }
+      } catch (e) {}
+      return ev;
+    };
+    T._ckAnota = true;
+  };
+  const cortar = S => {
+    VUELTA++; MENU = true;
+    CORTES.forEach(f => { try { f(); } catch (e) {} }); CORTES.clear();
+    EVS.forEach(ev => { try { ev.remove(false); } catch (e) {} }); EVS.clear();
+    ACT.forEach(o => { try { if (o && o.active !== false && o.scene) { if (S && S.tweens) S.tweens.killTweensOf(o); o.destroy(); } } catch (e) {} });
+    ACT.clear();
+    try { const cam = S.cameras.main; if (cam.panEffect) cam.panEffect.reset(); if (cam.zoomEffect) cam.zoomEffect.reset(); } catch (e) {}
+    if (S) { S._ckEscena = false; S._ckEscenaAnim = false; }
+  };
+
   // ------------------------------------------------------------------ piezas
-  const esperar = ms => new Promise(r => setTimeout(r, ms));
+  const esperar = ms => { if (MENU) return nunca(); const g = VUELTA; return new Promise(r => setTimeout(() => { if (vale(g)) r(); }, ms)); };
   const area = S => (S.currentInterior ? S.currentInterior.area : { x: 0, y: 0 });
   /** Animaciones idle/walk para una textura recoloreada a partir de las de otra (mismos cuadros). */
   const animsDe = (S, tex, base) => {
@@ -99,6 +137,7 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
   const actor = (S, tex, x, y, o = {}) => {
     const a = o.mundo ? { x: 0, y: 0 } : area(S);
     const sp = S.add.sprite(a.x + x, a.y + y, tex).setOrigin(0.5, 1).setScale(o.escala || (S.currentInterior ? 1.5 : 1.3)).setDepth(a.y + y);
+    ACT.add(sp); sp.once('destroy', () => ACT.delete(sp));        // (v6) si se sale al menú en medio, se borra
     const m = medir(sp.frame);                                     // (v5) con los pies en el punto, no el borde del cuadro
     if (m && m.pie < 0.97) { sp.setOrigin(0.5, m.pie); sp._ckCab = m.cab; }
     const base = o.anim || tex.replace(/_villager$/, '');
@@ -123,7 +162,8 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
     } catch (e) { return null; }
   };
   /** Camina hasta (x, y) del área (o del mundo con o.mundo). */
-  const caminar = (S, sp, x, y, vel = 42, o = {}) => new Promise(r => {
+  const caminar = (S, sp, x, y, vel = 42, o = {}) => enMenu(S) ? nunca() : new Promise(r0 => {
+    const g = VUELTA, r = () => { if (vale(g)) r0(); };
     if (!sp || !sp.active) return r();
     const a = o.mundo ? { x: 0, y: 0 } : area(S), tx = a.x + x, ty = a.y + y;
     // (v5) por el camino libre, de a tramos
@@ -151,23 +191,27 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
     });
   });
   /** Globito chico arriba de alguien (sprite con los pies en su y). Se va solo. */
-  const globo = (S, sp, texto, ms = 2600, alto) => new Promise(r => {
+  const globo = (S, sp, texto, ms = 2600, alto) => enMenu(S) ? nunca() : new Promise(r0 => {
+    const g = VUELTA, r = () => { if (vale(g)) r0(); };
     if (!sp || !sp.active) return r();
     const t = S.add.text(0, 0, texto, {
       fontFamily: "'CK Grenze', Georgia, serif", fontSize: '10px', fontStyle: '600', color: '#2b1a0e',
       backgroundColor: 'rgba(243,230,200,0.93)', padding: { x: 4, y: 2 }, wordWrap: { width: 130 }, align: 'center'
     }).setOrigin(0.5, 1).setDepth(29400).setResolution(4).setAlpha(0);
+    ACT.add(t); t.once('destroy', () => ACT.delete(t));
     const h = alto || (sp._ckCab !== undefined ? (sp.originY - sp._ckCab) * sp.displayHeight + 6 : sp.displayHeight ? sp.displayHeight * 0.92 : 40);   // (v5) sobre la cabeza
     const pos = () => { if (sp.active) t.setPosition(Math.round(sp.x), Math.round(sp.y - h)); };
     pos();
     const ev = S.time.addEvent({ delay: 30, loop: true, callback: pos });
+    EVS.add(ev);
     S.tweens.add({ targets: t, alpha: 1, duration: 140 });
     S.time.delayedCall(ms, () => {
-      S.tweens.add({ targets: t, alpha: 0, duration: 200, onComplete: () => { ev.remove(); t.destroy(); r(); } });
+      S.tweens.add({ targets: t, alpha: 0, duration: 200, onComplete: () => { ev.remove(); EVS.delete(ev); t.destroy(); r(); } });
     });
   });
   /** Diálogo de la historia: termina cuando el jugador lo cierra. */
-  const dialogo = (S, nombre, lineas, cara) => new Promise(r => {
+  const dialogo = (S, nombre, lineas, cara) => enMenu(S) ? nunca() : new Promise(r0 => {
+    const g = VUELTA, r = () => { if (vale(g)) r0(); };
     let listo = false;
     const fin = () => { if (!listo) { listo = true; clearInterval(iv); r(); } };
     S.openDialog(nombre, lineas, fin, cara);
@@ -175,7 +219,8 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
     const iv = setInterval(() => { if (!S.dialogOpen || !S._dlg) fin(); }, 300);
   });
   /** Lleva la cámara a (x, y) del área; seguir(S) la devuelve al héroe. */
-  const camara = (S, x, y, ms = 900) => new Promise(r => {
+  const camara = (S, x, y, ms = 900) => enMenu(S) ? nunca() : new Promise(r0 => {
+    const g = VUELTA, r = () => { if (vale(g)) r0(); };
     const a = area(S), cam = S.cameras.main;
     cam.stopFollow();
     let listo = false;
@@ -186,7 +231,9 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
   const seguir = S => { if (S.player) S.cameras.main.startFollow(S.player, true, 0.09, 0.09); };
 
   const correr = async (S, fn) => {
-    if (!S || S._ckEscena) return false;
+    if (!S || S._ckEscena || enMenu(S)) return false;
+    anotar(S);
+    const g = VUELTA;
     S._ckEscena = true;
     css();
     document.body.classList.add('ck-escena');
@@ -201,8 +248,10 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
     // ritual del monolito del Capítulo 3) ya no se corta en la mitad
     let iv2, quieto = 0;
     const seguro = new Promise(r => { iv2 = setInterval(() => { if (!(S.dialogOpen && S._dlg)) quieto += 250; if (quieto >= 90000) r(); }, 250); });
-    try { await Promise.race([fn().then(() => { completa = true; }), cambio, seguro]); } catch (e) { console.warn('[escena]', e); }
-    clearInterval(iv); clearInterval(iv2);
+    let corte; const cortada = new Promise(r => { corte = r; CORTES.add(r); });
+    try { await Promise.race([fn().then(() => { completa = true; }), cambio, seguro, cortada]); } catch (e) { console.warn('[escena]', e); }
+    clearInterval(iv); clearInterval(iv2); CORTES.delete(corte);
+    if (g !== VUELTA) return nunca();          // (v6) se salió al menú: quien la llamó tampoco sigue
     franjas(false);
     document.body.classList.remove('ck-escena');
     if (S.dialogOpen && S._dlg) { /* el diálogo se cierra solo */ }
@@ -211,6 +260,25 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
     S._ckEscenaAnim = false;
     return completa;
   };
+
+  // (v6) salir al menú corta las escenas; empezar o continuar vuelve a dejarlas andar
+  const menu0 = P.returnToStartMenu;
+  // y mientras se está en el menú el mundo de atrás queda quieto (lo que iba volando, como un cohete de la fiesta, no
+  // explota en el menú)
+  if (menu0) P.returnToStartMenu = function () {
+    try { cortar(this); } catch (e) {}
+    const r = menu0.apply(this, arguments);
+    try { this.time.paused = true; this.tweens.pauseAll(); this._ckMenuPausa = true; } catch (e) {}
+    return r;
+  };
+  ['startCampaign', 'startPractice'].forEach(k => {
+    const f0 = P[k];
+    if (f0) P[k] = function () {
+      MENU = false;
+      if (this._ckMenuPausa) { this._ckMenuPausa = false; try { this.time.paused = false; this.tweens.resumeAll(); } catch (e) {} }
+      return f0.apply(this, arguments);
+    };
+  });
 
   // si la escena se corta por cambiar de zona o salir al menú, no queda trabada
   const fin0 = P.endStory;
@@ -225,5 +293,6 @@ body.ck-escena #ck-prompt, body.ck-escena #ck-ayuda, body.ck-escena #ck-nota { o
     return r;
   };
 
-  window.CK_ESCENA = { correr, esperar, actor, caminar, globo, dialogo, camara, seguir, recolor, animsDe, franjas, area, medir };
+  window.CK_ESCENA = { correr, esperar, actor, caminar, globo, dialogo, camara, seguir, recolor, animsDe, franjas, area, medir,
+    enMenu: () => MENU, vuelta: () => VUELTA };
 })();

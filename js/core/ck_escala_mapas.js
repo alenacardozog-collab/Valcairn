@@ -26,7 +26,13 @@
    acostados): ahora sólo se saltan los que están acostados de verdad (más de 20°).
    (30/11, v11, notas 9 y 10 de notas_para_corregir (12).json) jugando con Urso la gente se medía contra el oso (un 38 %
    más grande): ahora contra una persona (CK_HUMANA); las poses del Rey (de frente, de espaldas, sus torpezas) también
-   un 12 % más chicas; CK_ESCALA_MAPAS.aldeano(escena, dibujo) da la medida de un aldeano para las escenas. */
+   un 12 % más chicas; CK_ESCALA_MAPAS.aldeano(escena, dibujo) da la medida de un aldeano para las escenas.
+   (02/12, v12, pedido: "Pipo queda en un tamaño muy grande cuando nos pide acompañarlo hasta el castillo; los NPC aldeanos
+   en la parte del camino más pequeños, del tamaño de nuestro personaje, ahí están grandes; y en la sala del castillo las
+   aldeanas, menos la Reina y la princesa, tienen un tamaño gigante: ponelas del tamaño de Elia y la Reina"): GENTE da, por
+   mapa, cuánto más chica va la gente de hoja chica que la medida de siempre. En el Camino al Castillo un 10 % (Pipo y los
+   aldeanos quedaban a la par del caballero pero se veían más grandes, por la cabeza y el cuerpo anchos de su dibujo); en el
+   Salón del Trono todas como la Reina y Elia (el mismo 0,86 que ya tenían ellas dos). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -65,6 +71,7 @@
   const ACHICA = /^(jardin_real|salon_del_trono_3)$/;
   const RETOQUE = { salon_del_trono_3: { npc9_villager: 0.86, npc8_villager: 0.86 } };
   const RELACION = 0.94;                             // alto de un aldeano adulto / alto del héroe
+  const GENTE = { camino_al_castillo: 0.9, salon_del_trono_3: 0.86, salon_del_trono_nuevo: 0.86 };   // (v12)
   // (30/11, v11, notas 9 y 10 de notas_para_corregir (12).json: "Elia está gigante, acomodá el tamaño relativo a cómo están los
   // soldados"): Urso es un 38 % más grande que una persona (ck_heroe_oso.js, GRANDE); jugando con él, la gente se medía contra el
   // oso y salía un 38 % más grande que los soldados. Ahora la medida es la de una persona: la escala del héroe sin lo del oso.
@@ -161,7 +168,7 @@
       const p0 = S.player; if (!p0 || !p0.texture) return null;
       const h0 = altoDe(S, p0), h = altoDe(S, o); if (!h0 || !h) return null;
       const kd = S.currentInterior.building.kind, mid = kd.indexOf('ed_') === 0 ? kd.slice(3) : '';
-      return h0 * Math.abs(p0.scaleY) / OSO_K(S) * RELACION / h * ((RETOQUE[mid] || {})[o.texture.key] || 1);
+      return h0 * Math.abs(p0.scaleY) / OSO_K(S) * RELACION / h * ((RETOQUE[mid] || {})[o.texture.key] || GENTE[mid] || 1);
     } catch (e) { return null; }
   };
   const pasada = S => {
@@ -209,7 +216,7 @@
         const nuestra = o._ckAld !== undefined && Math.abs(o.scaleX - o._ckEscVal) < 0.001;
         if (nuestra && o._ckAld === obj) continue;
         const base = nuestra ? o._ckBase : o.scaleX;
-        const m = Math.max(achica ? 0.5 : 1, Math.min(2, obj / (h * base))) * (ret[k] || 1);
+        const m = Math.max(achica ? 0.5 : 1, Math.min(2, obj / (h * base))) * (ret[k] || GENTE[mid] || 1);
         o.setScale(base * m, (o.scaleY / (o.scaleX || 1)) * base * m);
         o._ckBase = base; o._ckAld = obj; o._ckEscVal = o.scaleX;
         continue;
@@ -236,7 +243,7 @@
     try { if (!this._ckEscProx || t > this._ckEscProx) { this._ckEscProx = t + 150; pasada(this); } } catch (e) {}
     return r;
   };
-  window.CK_ESCALA_MAPAS = { ESCALA, MAPA, factor, CASTILLO, INTERIOR, ALDEANO, AGRANDAR, RELACION, humana, OSO_K, taller, aldeano };
+  window.CK_ESCALA_MAPAS = { ESCALA, MAPA, factor, CASTILLO, INTERIOR, ALDEANO, AGRANDAR, RELACION, humana, OSO_K, taller, aldeano, GENTE };
   /** (v11) La escala de una persona en el mapa actual (la del héroe, sin lo que Urso tiene de más). */
   window.CK_HUMANA = humana;
 })();

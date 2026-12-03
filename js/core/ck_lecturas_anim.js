@@ -7,7 +7,10 @@
    - EL LIBRO llega cerrado desde el héroe (se ve la tapa con su título), se apoya, y la tapa se abre hacia la izquierda
      mostrando las dos páginas. Suena el libro al abrirse.
    - En los dos, unas chispitas doradas alrededor mientras llega.
-   Pasar de página sigue igual (la hoja que se da vuelta de siempre). Va después de ck_lecturas.js. */
+   Pasar de página sigue igual (la hoja que se da vuelta de siempre). Va después de ck_lecturas.js.
+   (02/12, v2, pedido: "los libros no se abren con naturalidad, las notas se despliegan raro"): este vuelo y esta tapa iban
+   ENCIMA de la apertura de ck_lecturas.js (v5): dos animaciones peleando por el mismo dibujo, dos tapas y dos sonidos.
+   Ahora la entrada la hace sólo ck_lecturas.js (v6); acá quedan las chispitas doradas. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const son = (k, v, o) => { try { return typeof sfx !== 'undefined' && sfx.fx(k, v, o); } catch (e) { return false; } };
@@ -68,6 +71,8 @@
   const entra = caja => {
     poner();
     const el = caja.querySelector('.nota, .libro'); if (!el) return;
+    chispas(caja, 12);                        // (v2) sólo las chispitas: la apertura es de ck_lecturas.js
+    if (true) return;
     const o = desde(caja);
     if (o) { el.style.setProperty('--ckla-x', Math.round(o.x) + 'px'); el.style.setProperty('--ckla-y', Math.round(o.y) + 'px'); }
     el.classList.add('ckla-entra');

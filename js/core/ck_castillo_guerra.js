@@ -37,6 +37,15 @@
    - Los golpes de los soldados aliados (acá y en cualquier pelea) ya no tiran números amarillos: los números son para los
      golpes del héroe.
    Va después de ck_capitulo3_castillo.js. Borrar su línea de index.html (y la de ck_muro_video_arte.js) vuelve al castillo de antes. */
+/* (01/12, v3, notas 7, 8 y 9 de notas_para_corregir (13).json, en la muralla):
+   - (9) "el gólem sale de detrás de la muralla, entre la muralla y el video del fondo" y (8) "de acá sale, detrás; luego se asoma
+     y luego salta, sale de cámara y cae en el centro": el gólem trepa por afuera a la izquierda del portón y va dibujado DETRÁS
+     del muro (entre la imagen de la muralla y el video del cielo), así que sólo se ve lo que asoma por encima de las almenas
+     (antes salía delante del portón, entero). Asoma, ruge, se agacha y salta: sube y sale por arriba de la cámara; la cámara va
+     al medio, crece su sombra en el piso y cae ahí, con la onda que empuja a todos.
+   - (7) "centrá la cámara en esta animación, con la viñeta en nuestro personaje" ("Son… demasiados"): la cámara se centra en
+     el héroe y el centro de la viñeta lo sigue a él en cada cuadro (antes quedaba en el medio de la pantalla y, contra el borde
+     del mapa, el héroe quedaba fuera de la luz). */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof ENEMY_TYPES === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -427,34 +436,61 @@
   });
   // (v2, nota 5) el final de la muralla: el gólem trepa por afuera, asoma por las almenas, salta al medio y empuja a todos
   const GOLEM_X = 480, ALMENAS = 238, CAE = 372;
+  // (v3, notas 8 y 9) asoma a la izquierda del portón, por encima del borde de las almenas, dibujado entre el video del cielo
+  // (prof. 6,705) y la imagen de la muralla (7): el muro lo tapa y sólo se ve lo que sobresale
+  const ASOMA_X = 325, BORDE = 172, DETRAS = 6.75;
   const faseB = S => {
     const e = E(), a = area(S); if (!e || !a) return;
     S._cgMuro = { fase: 'B', t0: S.time.now };
     e.correr(S, async () => {
-      await e.camara(S, GOLEM_X, 300, 800);
-      // se lo oye trepar: raspones de piedra y golpes que se acercan; el muro tiembla y cae polvo del borde
+      const cam = S.cameras.main;
+      await e.camara(S, 400, 250, 800);
+      // se lo oye trepar por afuera: raspones de piedra y golpes que se acercan; el muro tiembla y cae polvo de las almenas
       son('ck_golem_trepa', 0.75);
-      for (let i = 0; i < 4; i++) { S.cameras.main.shake(300, 0.002 + i * 0.002); polvo(S, a.x + GOLEM_X + R(-90, 90), a.y + ALMENAS + 4, 6); await e.esperar(560); }
-      const al = aliados(S).sort((p, q) => Math.abs(p.sprite.x - a.x - GOLEM_X) - Math.abs(q.sprite.x - a.x - GOLEM_X))[0];
+      for (let i = 0; i < 4; i++) { cam.shake(300, 0.002 + i * 0.002); polvo(S, a.x + ASOMA_X + R(-60, 60), a.y + BORDE + 6, 6); await e.esperar(560); }
+      const al = aliados(S).sort((p, q) => Math.abs(p.sprite.x - a.x - ASOMA_X) - Math.abs(q.sprite.x - a.x - ASOMA_X))[0];
       if (al) e.globo(S, al.sprite, '¡Algo trepa por el muro!', 1700);
       son('ck_golem_trepa', 1, { rate: 0.9 });
-      for (let i = 0; i < 3; i++) { S.cameras.main.shake(320, 0.006 + i * 0.002); polvo(S, a.x + GOLEM_X + R(-40, 40), a.y + ALMENAS + 4, 8); await e.esperar(480); }
-      // asoma por encima de las almenas: se ve sólo lo que queda arriba del borde del muro
+      for (let i = 0; i < 3; i++) { cam.shake(320, 0.006 + i * 0.002); polvo(S, a.x + ASOMA_X + R(-30, 30), a.y + BORDE + 6, 8); await e.esperar(480); }
+      // asoma por detrás de la muralla: entre el muro y el cielo, se ve sólo lo que sobresale de las almenas
       const esc = ((ENEMY_TYPES[GOLEM] && ENEMY_TYPES[GOLEM].scale) || 1.9) * fac(S);
-      const g0 = e.actor(S, GOLEM + '_idle', GOLEM_X, ALMENAS + 95, { escala: esc, anim: GOLEM });
-      g0.setDepth(a.y + ALMENAS + 30);
-      const mg = S.make.graphics({ x: 0, y: 0, add: false }); mg.fillStyle(0xffffff); mg.fillRect(a.x - 50, a.y - 400, (a.w || 960) + 100, ALMENAS + 400);
-      let masc = null; try { masc = mg.createGeometryMask(); g0.setMask(masc); } catch (er) { masc = null; }
+      const g0 = e.actor(S, GOLEM + '_idle', ASOMA_X, BORDE + 200, { escala: esc, anim: GOLEM });
+      g0.setDepth(DETRAS);
+      const md = e.medir ? e.medir(g0.frame) : null, altoV = Math.max(40, (md ? md.pie - md.cab : 0.6) * g0.displayHeight);
+      g0.y = a.y + BORDE + altoV + 8;                                    // todo escondido detrás del muro
+      g0.setFlipX(pies(S).x < g0.x);
+      // un borde de brasa alrededor (contra el cielo oscuro se perdía): una copia encendida, apenas más grande, detrás
+      const brillo = S.add.sprite(g0.x, g0.y, g0.texture.key, g0.frame.name).setOrigin(g0.originX, g0.originY).setScale(g0.scaleX * 1.06, g0.scaleY * 1.04)
+        .setFlipX(g0.flipX).setTintFill(0xff7a30).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7).setDepth(DETRAS - 0.01);
+      const pegar = () => { if (!g0.active || !brillo.active) return; brillo.setPosition(g0.x, g0.y + 2).setFrame(g0.frame.name).setVisible(g0.visible); };
+      S.events.on('postupdate', pegar);
+      S.tweens.add({ targets: brillo, alpha: { from: 0.5, to: 0.95 }, yoyo: true, repeat: -1, duration: 420 });
+      const sinBrillo = () => { try { S.events.off('postupdate', pegar); S.tweens.killTweensOf(brillo); brillo.destroy(); } catch (er) {} };
       son('ck_piedra_pesada', 0.9) || son('ck_derrumbe', 0.6);
-      await new Promise(r => S.tweens.add({ targets: g0, y: a.y + ALMENAS + 8, duration: 1500, ease: 'Sine.easeOut', onUpdate: () => { if (Math.random() < 0.15) polvo(S, g0.x + R(-30, 30), a.y + ALMENAS + 2, 3); }, onComplete: r }));
-      S.cameras.main.shake(400, 0.008);
+      await new Promise(r => S.tweens.add({ targets: g0, y: a.y + BORDE + altoV * 0.42, duration: 1600, ease: 'Sine.easeOut', onUpdate: () => { if (Math.random() < 0.15) polvo(S, g0.x + R(-30, 30), a.y + BORDE + 4, 3); }, onComplete: r }));
+      cam.shake(400, 0.008);
       son('az_rugido', 0.85, { rate: 0.75 }) || son('ck_demonio_rugido', 0.9, { rate: 0.5 });
       g0.setTint(0xffd0a0); S.time.delayedCall(160, () => g0.active && g0.clearTint());
       await e.esperar(900);
-      // salta desde afuera y cae en el medio
-      try { g0.clearMask(true); } catch (er) {} masc = null; try { mg.destroy(); } catch (er) {}
+      // se agacha y salta: sube y se va por arriba de la cámara
+      await new Promise(r => S.tweens.add({ targets: g0, y: g0.y + 10, duration: 200, ease: 'Quad.easeIn', onComplete: r }));
       son('ck_golem_salto', 1);
-      await saltar(S, g0, a.x + GOLEM_X, a.y + CAE, 110, 720);
+      polvo(S, g0.x, a.y + BORDE + 4, 12);
+      const arriba = cam.worldView.y - 30;
+      await new Promise(r => S.tweens.add({ targets: g0, y: arriba, duration: 560, ease: 'Quad.easeOut', onComplete: r }));
+      g0.setVisible(false); sinBrillo();
+      // la cámara va al medio y crece su sombra donde va a caer
+      const lx = a.x + GOLEM_X, ly = a.y + CAE;
+      const sombra = S.add.ellipse(lx, ly, 90, 30, 0x000000, 0.45).setDepth(ly - 2).setScale(0.25).setAlpha(0.2);
+      S.tweens.add({ targets: sombra, scale: 1, alpha: 0.55, duration: 1150, ease: 'Quad.easeIn' });
+      await e.camara(S, GOLEM_X, CAE - 60, 650);
+      await e.esperar(250);
+      // cae desde arriba de la cámara, ya delante de todo
+      g0.setFlipX(pies(S).x < lx);
+      g0.setPosition(lx, cam.worldView.y - 40).setDepth(ly + 200).setVisible(true);
+      await new Promise(r => S.tweens.add({ targets: g0, y: ly, duration: 420, ease: 'Quad.easeIn', onComplete: r }));
+      g0.setDepth(ly);
+      try { sombra.destroy(); } catch (er) {}
       son('ck_derrumbe_pesado', 1) || son('ck_derrumbe', 0.9);
       son('ck_onda_choque', 0.9);
       S.cameras.main.shake(800, 0.022);
@@ -482,7 +518,20 @@
     const e = E(), a = area(S); if (!e || !a) return;
     S._cgMuro.fase = 'C';
     const cam = S.cameras.main;
-    let vin = null;
+    let vin = null, sigueVin = null;
+    const sinSeguir = () => { if (sigueVin) { try { S.events.off('postupdate', sigueVin); } catch (er) {} sigueVin = null; } };
+    // (v3, nota 7) para centrar al héroe aunque esté contra el borde del mapa, la cámara va sin sus límites mientras dura la
+    // viñeta (lo de afuera queda en lo oscuro); antes de volver a ponerlos, un paneo corto a donde ellos la dejan (sin saltos)
+    let bordes = null;
+    const sinBordes = () => { try { if (cam.useBounds && !bordes) { const b = cam.getBounds(); bordes = { x: b.x, y: b.y, w: b.width, h: b.height }; cam.removeBounds(); } } catch (er) {} };
+    const conBordes = async ms => {
+      if (!bordes) return;
+      const B = bordes, v = cam.worldView, cx = v.centerX, cy = v.centerY;
+      const tx = Phaser.Math.Clamp(cx, B.x + v.width / 2, B.x + B.w - v.width / 2), ty = Phaser.Math.Clamp(cy, B.y + v.height / 2, B.y + B.h - v.height / 2);
+      if (ms && (Math.abs(tx - cx) > 1 || Math.abs(ty - cy) > 1)) await e.camara(S, tx - a.x, ty - a.y, ms);
+      try { cam.setBounds(B.x, B.y, B.w, B.h); } catch (er) {}
+      bordes = null;
+    };
     e.correr(S, async () => {
       const p = pies(S), px = p.x - a.x, py = p.y - a.y;
       // salen demonios por todos lados, alrededor del héroe
@@ -494,12 +543,21 @@
         if (!libre(S, x, y)) continue;
         S.time.delayedCall(i * 120, () => { grieta(S, x, y); ponerFase(S, UNO(['demonio_garra', 'demonio_menor', 'demonio_lancero', 'demonio_sabueso']), x, y); });
       }
-      await e.camara(S, px, py - 40, 600);
+      sinBordes();
+      await e.camara(S, px, py - 14, 600);
       // caen soldados
       const al = aliados(S);
       al.slice(0, 2).forEach((t, i) => S.time.delayedCall(300 + i * 400, () => { try { t.hp = 0; S.npcTakeHit(t, 9, { x: t.sprite.x + 10, y: t.sprite.y }); } catch (er) {} }));
       if (al[2]) e.globo(S, al[2].sprite, '¡Nos superan! ¡Son demasiados!', 2000);
       try { if (cam.postFX) { vin = cam.postFX.addVignette(0.5, 0.5, 0.9, 0); S.tweens.add({ targets: vin, strength: 0.6, radius: 0.42, duration: 1600 }); } } catch (er) { vin = null; }
+      // (v3, nota 7) el centro de la viñeta va sobre el héroe en cada cuadro (contra el borde del mapa la cámara no lo centra)
+      sigueVin = () => {
+        try {
+          const v = cam.worldView, p = S.player; if (!vin || !p || !v.width) return;
+          vin.x = Phaser.Math.Clamp((p.x - v.x) / v.width, 0.08, 0.92); vin.y = Phaser.Math.Clamp((p.y - 12 - v.y) / v.height, 0.08, 0.92);
+        } catch (er) {}
+      };
+      S.events.on('postupdate', sigueVin); sigueVin();
       cam.zoomTo(cam.zoom * 1.3, 1600, 'Sine.easeInOut');
       await e.esperar(1200);
       son('ck_latido_abismo', 0.9) || son('ck_derrumbe', 0.4, { rate: 0.5 });
@@ -516,8 +574,10 @@
       await e.globo(S, S.player, '¿Ese cuerno…?', 1700);
       // (v2, nota 4) llega Bruno con refuerzos por la torre del oeste: grita, salta al medio de los demonios y pelea
       cam.zoomTo(cam.zoom / 1.3, 900, 'Sine.easeInOut');
+      await e.esperar(900);
+      await conBordes(450);
       // (v2) la oscuridad de los costados se va del todo (antes quedaba un óvalo negro durante toda la llegada)
-      try { if (vin) { const v0 = vin; vin = null; S.tweens.add({ targets: v0, strength: 0, radius: 1.4, duration: 700, onComplete: () => { try { cam.postFX.remove(v0); } catch (er) {} } }); } } catch (er) {}
+      try { if (vin) { const v0 = vin; vin = null; S.tweens.add({ targets: v0, strength: 0, radius: 1.4, duration: 700, onComplete: () => { sinSeguir(); try { cam.postFX.remove(v0); } catch (er) {} } }); } } catch (er) {}
       S._cgSilencio = false; S._cgRefuerzos = true;
       try { S._zoneMusic = 'refuerzos_epica'; S.playZoneMusic('refuerzos_epica'); } catch (er) {}
       await e.camara(S, 170, 290, 900);
@@ -577,6 +637,8 @@
       await e.camara(S, px, py - 30, 700);
       e.seguir(S);
     }).then(() => {
+      sinSeguir();
+      if (bordes) { try { cam.setBounds(bordes.x, bordes.y, bordes.w, bordes.h); } catch (er) {} bordes = null; }
       try { if (vin) cam.postFX.remove(vin); } catch (er) {}
       (S.enemies ? S.enemies.getChildren() : []).filter(enFase).forEach(x => S.alertEnemy && S.alertEnemy(x));
     });

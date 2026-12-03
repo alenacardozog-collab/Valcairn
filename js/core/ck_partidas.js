@@ -17,7 +17,20 @@
      (antes, en el medio segundo en la aldea podía empezar la payada de Don Anselmo y seguir en otro mapa).
    - El tiempo jugado se suma al guardar. CK_PARTIDAS: guardarAqui, activa, ranura, lugarActual, sinGuardar.
    - Sin ck_totems.js (si se borra su línea) se guarda solo como antes (la historia en cada avance y el lugar cada 5 s);
-     la llegada con pantalla negra queda igual. */
+     la llegada con pantalla negra queda igual.
+   v3 (01/12, pedidos del dueño: "cuando guardamos partida ya sea en los carteles o durmiendo, nos da a elección en qué
+   ranura guardar, más que nada por si alguien quiere volver a otro punto" y "ponle opción de autoguardado, y que ésta pueda
+   ser desactivada si el jugador desea hacerlo manual"):
+   - GUARDAR EN UNA RANURA: los carteles y las camas muestran las tres ranuras; la de esta partida está marcada y se guarda
+     directo; en otra, si tiene algo, pregunta antes de pisarla. La ranura elegida pasa a ser la de la partida (lo próximo
+     se guarda ahí). Así se pueden tener puntos distintos de la misma aventura. CK_PARTIDAS.guardarEn(escena, i, lugar),
+     pintarGuardar(contenedor, escena, alElegir, o) y elegirYGuardar(escena, lugar, titulo).
+   - AUTOGUARDADO (Opciones · Juego · AUTOGUARDADO, prendido de fábrica): guarda solo en su propia ranura (no pisa las tres)
+     al avanzar la historia, al llegar a otro lugar y cada 4 minutos, siempre que sea un momento tranquilo (sin escenas, ni
+     diálogos, ni bestias encima, ni ventanas abiertas). Avisa abajo a la derecha. En CAMPAÑA sale arriba de las ranuras
+     ("Autoguardado") y CONTINUAR del menú sigue lo más nuevo (el autoguardado o una ranura). "Reiniciar" también vuelve a
+     lo más nuevo de esta partida. Apagado, sólo se guarda a mano (carteles y camas).
+   - El tiempo jugado va con la partida (antes se sumaba en la ranura: al guardar en otra empezaba de cero). */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof SAVE_KEY === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -42,6 +55,11 @@
     return x ? x.name.charAt(0) + x.name.slice(1).toLowerCase() : h || '';
   };
   const llena = r => !!(r && r.story && r.heroe);
+  // (v3) el autoguardado va en su propia ranura (así no pisa los puntos que elegiste a mano)
+  const KA = 'castleknight_autoguardado_v1';
+  const leerAuto = () => { try { const a = JSON.parse(localStorage.getItem(KA) || 'null'); return llena(a) ? a : null; } catch (e) { return null; } };
+  const escribirAuto = a => { try { if (a) localStorage.setItem(KA, JSON.stringify(a)); else localStorage.removeItem(KA); } catch (e) {} };
+  const autoPrendido = () => { try { const O = window.CK_OPCIONES && CK_OPCIONES.O; return !O || O.autoguardado !== false; } catch (e) { return true; } };
   // la primera vez: las partidas viejas (una por héroe) pasan a las ranuras
   (function migrar() {
     try {
@@ -59,14 +77,15 @@
   })();
 
   let activa = null, // ranura en uso
-    nueva = null; // { i, nombre } mientras se elige héroe para una partida nueva
+    nueva = null, // { i, nombre } mientras se elige héroe para una partida nueva
+    deAuto = false; // (v3) la partida que arranca sale del autoguardado
 
   // ------------------------------------------------------------------ el juego guarda en la ranura
   const cargar0 = P.loadSave;
   P.loadSave = function () {
     const o = cargar0.apply(this, arguments);
     if (activa === null || this._ckSinRanuras) return o;
-    const r = leer()[activa],
+    const r = deAuto ? leerAuto() : leer()[activa],
       out = Object.assign({}, o);
     // con una ranura en uso sólo cuenta lo de esa ranura: antes, al elegir otro héroe en una partida nueva aparecían las
     // partidas viejas de ese héroe (botón "¡CONTINUAR AVENTURA!" y "NUEVA PARTIDA (nivel…)") aunque empezaras de cero
@@ -105,6 +124,7 @@
     let slot = r[activa];
     if (nueva) {
       slot = { nombre: nueva.nombre, heroe: s.playerHero, story: null, fecha: Date.now(), tiempo: 0, lugar: null };
+      s._ckNombre = nueva.nombre;
       nueva = null;
     }
     if (!slot) return;
@@ -144,22 +164,26 @@
     this._ckSinGuardar = true;
   };
   // (v2) guardar acá (los tótems): la historia entera (copia), el lugar dado y el resto. true si se guardó.
-  const guardarAqui = (s, lugar) => {
-    if (activa === null || s._gameMode !== 'campaign' || !s.story) return false;
-    const r = leer();
-    const slot = r[activa] || { nombre: 'Partida ' + (activa + 1), heroe: s.playerHero, tiempo: 0 };
-    let copia; try { copia = JSON.parse(JSON.stringify(s.story)); } catch (e) { return false; }
-    copia.savedAt = Date.now(); copia.maxHealth = s.maxHealth || copia.maxHealth;
-    slot.story = copia; slot.heroe = s.playerHero; slot.fecha = Date.now();
-    slot.lugar = lugar || lugarActual(s);
-    slot.hora = s.dayClock || 0;
-    slot.tiempo = Math.round((slot.tiempo || 0) + (s._ckJugado || 0)); s._ckJugado = 0;
-    r[activa] = slot; escribir(r);
+  // (v3) el tiempo jugado va con la partida (s._ckTotal, en segundos)
+  const total = s => Math.round((s._ckTotal || 0));
+  const copiaHistoria = s => {
+    let c; try { c = JSON.parse(JSON.stringify(s.story)); } catch (e) { return null; }
+    c.savedAt = Date.now(); c.maxHealth = s.maxHealth || c.maxHealth; return c;
+  };
+  // (v3) guardar en la ranura i (0..2): pasa a ser la de la partida. true si quedó guardado.
+  const guardarEn = (s, i, lugar) => {
+    if (activa === null || !(i >= 0 && i < N) || s._gameMode !== 'campaign' || !s.story) return false;
+    const r = leer(), previa = r[activa];
+    const copia = copiaHistoria(s); if (!copia) return false;
+    const nombre = s._ckNombre || (previa && previa.nombre) || 'Partida ' + (i + 1);
+    r[i] = { nombre, heroe: s.playerHero, story: copia, fecha: Date.now(), lugar: lugar || lugarActual(s), hora: s.dayClock || 0, tiempo: total(s) };
+    escribir(r);
     // (si una prueba del panel no deja escribir, no quedó guardado)
-    const ok = (() => { const x = leer()[activa]; return !!(x && x.story && x.story.savedAt === copia.savedAt); })();
-    if (ok) marcarGuardado(s);
+    const x = leer()[i], ok = !!(x && x.story && x.story.savedAt === copia.savedAt);
+    if (ok) { activa = i; s._ckNombre = nombre; s._ckJugado = 0; marcarGuardado(s); ponerContinuar(); }
     return ok;
   };
+  const guardarAqui = (s, lugar) => guardarEn(s, activa, lugar);
   const borrar0 = P.deleteSave;
   P.deleteSave = function (hero) {
     if (activa === null) return borrar0.apply(this, arguments);
@@ -181,9 +205,15 @@
     if (!conTotems()) guardar(this, true, !!lugar);
     else if (esNueva) guardar(this, true, true);       // (v2) la partida nueva guarda su arranque; al continuar no se escribe nada
     marcarGuardado(this); this._ckJugado = 0;
-    const slot = leer()[activa];
+    const auto = deAuto && !esNueva;
+    const slot = auto ? leerAuto() : leer()[activa];
+    deAuto = false;
+    // (v3) el nombre y el tiempo jugado van con la partida; el autoguardado arranca a contar desde acá
+    this._ckNombre = slot ? slot.nombre : this._ckNombre;
+    this._ckTotal = esNueva ? 0 : (slot && slot.tiempo) || 0;
+    this._ckAuto = { paso: this.story ? this.story.step : 0, zona: null, ult: performance.now(), pend: 0 };
     if (slot && slot.hora && !esNueva) this.dayClock = slot.hora;
-    if (slot) this.time.delayedCall(1600, () => this.story && this.showZoneTitle(esNueva ? 'Capítulo 1 · La niebla del norte' : 'Partida recuperada', '«' + slot.nombre + '»'));
+    if (slot) this.time.delayedCall(1600, () => this.story && this.showZoneTitle(esNueva ? 'Capítulo 1 · La niebla del norte' : auto ? 'Autoguardado recuperado' : 'Partida recuperada', '«' + slot.nombre + '»'));
     if (lugar && lugar.zona !== 'village' && lugar.zona) { llegada(this, true); this.time.delayedCall(300, () => irA(this, lugar, 0)); }
     else if (lugar) { llegada(this, true); this.time.delayedCall(100, () => {
       if (!this.currentInterior) { this.placePlayerFeetAt(lugar.x, lugar.y - 10); this.cameras.main.centerOn(this.player.x, this.player.y); }
@@ -255,6 +285,8 @@
     const r = update0.apply(this, arguments);
     if (activa !== null && this._gameMode === 'campaign' && this.story && !this.isGamePaused) {
       this._ckJugado = (this._ckJugado || 0) + (delta || 16) / 1000;
+      this._ckTotal = (this._ckTotal || 0) + (delta || 16) / 1000;
+      if (conTotems()) try { autoVigilar(this); } catch (e) {}
       // sin tótems: el lugar y el tiempo se guardan solos cada 5 s, como antes
       if (!conTotems()) {
         this._ckGuardaEn = (this._ckGuardaEn || 0) - (delta || 16);
@@ -268,11 +300,135 @@
   P.startCampaign = function () {
     try {
       if (conTotems() && activa !== null && !nueva && !this._ckIrA && !this._ckPruebaArranca) {
-        const x = leer()[activa];
-        if (llena(x)) { this.playerHero = x.heroe; this._ckIrA = x.lugar || null; }
+        const x = leer()[activa], a = leerAuto();
+        // (v3) si el autoguardado de esta partida es más nuevo, se vuelve a él
+        if (a && a.de === activa && (!llena(x) || (a.fecha || 0) > (x.fecha || 0))) { deAuto = true; this.playerHero = a.heroe; this._ckIrA = a.lugar || null; }
+        else if (llena(x)) { this.playerHero = x.heroe; this._ckIrA = x.lugar || null; }
       }
     } catch (e) {}
     return camp0.apply(this, arguments);
+  };
+
+  // ------------------------------------------------------------------ (v3) autoguardado
+  const PRUEBA = () => !!(window.CK_PANEL_PRUEBAS && CK_PANEL_PRUEBAS.st && CK_PANEL_PRUEBAS.st.prueba);
+  // un momento tranquilo: sin escenas, diálogos, ventanas, puertas, llegadas ni bestias encima
+  const tranquilo = s => {
+    if (s._ckEscena || s.dialogOpen || s._overlay || s._doorTransition || s.isDead || s.isGamePaused || s._ckLlegando || s._ckCargando) return false;
+    if (document.body.classList.contains('ck-escena') || document.body.classList.contains('ck-telon-on')) return false;
+    if (!s.player || !s.player.body) return false;
+    try {
+      const px = s.player.x, py = s.player.y;
+      if (s.enemies && s.enemies.getChildren().some(e => e.active && !e.isDead && !e._ckAliado && (e.state === 'chase' || Math.hypot(e.x - px, e.y - py) < 200))) return false;
+    } catch (e) {}
+    return true;
+  };
+  let avisoEl = null;
+  const aviso = () => {
+    try {
+      if (!avisoEl) {
+        const st = document.createElement('style'); st.id = 'ck-autoguardado-css';
+        st.textContent = `#ck-autoguardado { position: absolute; right: 18px; bottom: 16px; z-index: 7600; display: flex; align-items: center; gap: 8px; pointer-events: none;
+  font-family: Pixuf, monospace; font-size: 12px; color: #f2e6cc; background: rgba(15, 10, 6, .78); border: 2px solid #6b4a1c; padding: 6px 10px 5px 8px;
+  box-shadow: 0 0 0 2px #0f0a06; opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; }
+#ck-autoguardado.on { opacity: 1; transform: none; }
+#ck-autoguardado img { width: 16px; height: 16px; image-rendering: pixelated; animation: ckAutoGira 1.1s linear 1; }
+@keyframes ckAutoGira { 0% { transform: scale(.6); opacity: .3; } 50% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }`;
+        document.head.appendChild(st);
+        avisoEl = document.createElement('div'); avisoEl.id = 'ck-autoguardado';
+        avisoEl.innerHTML = '<img src="assets/UI/pix/save.png" alt="">Autoguardado';
+      }
+      const h = document.fullscreenElement || document.getElementById('game-wrapper') || document.body; if (avisoEl.parentElement !== h) h.appendChild(avisoEl);
+      const img = avisoEl.querySelector('img'); img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
+      avisoEl.classList.add('on'); clearTimeout(avisoEl._t); avisoEl._t = setTimeout(() => avisoEl.classList.remove('on'), 2200);
+    } catch (e) {}
+  };
+  const autoguardar = s => {
+    if (!autoPrendido() || activa === null || s._gameMode !== 'campaign' || !s.story || !conTotems() || PRUEBA() || nueva) return false;
+    const l = lugarActual(s); if (!l) return false;
+    const copia = copiaHistoria(s); if (!copia) return false;
+    escribirAuto({ nombre: s._ckNombre || 'Partida', heroe: s.playerHero, story: copia, fecha: Date.now(), lugar: l, hora: s.dayClock || 0, tiempo: total(s), de: activa, auto: true });
+    const a = leerAuto(), ok = !!(a && a.story && a.story.savedAt === copia.savedAt);
+    if (ok) { marcarGuardado(s); aviso(); ponerContinuar(); }
+    return ok;
+  };
+  // cuándo: al avanzar la historia (2,5 s después), al llegar a otro lugar (3 s) y cada 4 minutos; siempre en un momento tranquilo
+  const autoVigilar = s => {
+    const A = s._ckAuto; if (!A || !autoPrendido()) return;
+    const now = performance.now(), z = s.currentZoneKey ? s.currentZoneKey() : '';
+    if (s.story.step !== A.paso) { A.paso = s.story.step; A.pend = Math.max(A.pend, now + 2500); }
+    if (z && z !== A.zona && !s._doorTransition) { if (A.zona !== null) A.pend = Math.max(A.pend, now + 3000); A.zona = z; }
+    if (!A.pend && now - A.ult > 240000 && sinGuardar(s)) A.pend = now;
+    if (A.pend && now >= A.pend && tranquilo(s)) { A.pend = 0; A.ult = now; autoguardar(s); }
+  };
+
+  // ------------------------------------------------------------------ (v3) elegir la ranura al guardar (carteles y camas)
+  const cssGuardar = `
+.ckg-lista { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; text-align: left; }
+.ckg-slot { display: flex; align-items: center; gap: 10px; padding: 7px 8px; background: rgba(255, 244, 214, .55); border: 2px solid rgba(90, 50, 20, .45); }
+.ckg-slot.uso { border-color: #b07a2a; background: rgba(255, 226, 150, .55); box-shadow: inset 0 0 0 1px #ffe3a0; }
+.ckg-info { flex: 1; min-width: 0; }
+.ckg-info b { display: block; font-size: 15px; color: #3a2208; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ckg-info b em { font-style: normal; font-size: 12px; color: #8a5a1c; }
+.ckg-info span { display: block; font-size: 12px; color: #6b4a1c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ckg-acc { display: flex; gap: 6px; flex: none; }
+.ckg-acc button, .ckg-volver { padding: 6px 10px; font-family: inherit; font-size: 13px; cursor: pointer; color: #f6ead2;
+  background: linear-gradient(180deg, #7a5434, #4f331d); border: 2px solid #2a1606; box-shadow: inset 0 1px 0 rgba(255, 230, 180, .35); }
+.ckg-acc button.oro { background: linear-gradient(180deg, #b07a2a, #6e4a12); color: #fff6e2; }
+.ckg-acc button.rojo { background: linear-gradient(180deg, #a5432f, #6e2316); color: #fff3ea; }
+.ckg-acc button:hover, .ckg-volver:hover { filter: brightness(1.15); }
+.ckg-volver { display: block; margin: 0 auto 4px; }
+#ck-guardar { position: absolute; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center; background: rgba(8, 6, 4, 0.72); font-family: var(--ui-font); }
+#ck-guardar.on { display: flex; }
+#ck-guardar .ck-win { width: min(520px, 94%); }
+#ck-guardar .ckg-sub { text-align: center; font-size: 13px; color: #6b4a1c; margin: 0 0 8px; }`;
+  const cssG = () => { if (!document.getElementById('ck-guardar-css')) { const st = document.createElement('style'); st.id = 'ck-guardar-css'; st.textContent = cssGuardar; document.head.appendChild(st); } };
+  /** Pinta las tres ranuras en cont: "GUARDAR AQUÍ" en cada una (pregunta antes de pisar otra). alElegir(i). o.volver: botón para volver. */
+  const pintarGuardar = (cont, s, alElegir, o, confirmar) => {
+    cssG(); o = o || {};
+    const r = leer(), ahora = Date.now();
+    cont.innerHTML = '<div class="ckg-lista">' + r.map((x, i) => {
+      const uso = i === activa, mismo = llena(x) && x.nombre === s._ckNombre && x.heroe === s.playerHero;
+      if (confirmar === i)
+        return `<div class="ckg-slot"><div class="ckg-info"><b>Ranura ${i + 1} · ${esc(x.nombre)}</b><span>${mismo ? '¿Guardar encima de este punto?' : '¿Guardar encima? Esa partida se pierde.'}</span></div>` +
+          `<div class="ckg-acc"><button type="button" class="rojo" data-g="si" data-i="${i}">SÍ</button><button type="button" data-g="no" data-i="${i}">NO</button></div></div>`;
+      const st = (x && x.story) || {};
+      const det = llena(x) ? `${esc(nombreHeroe(x.heroe))} · Nivel ${st.level || 1} · ${esc(lugarTexto(x.lugar))} · ${hace(ahora - (x.fecha || ahora))}` : 'Vacía';
+      return `<div class="ckg-slot${uso ? ' uso' : ''}"><div class="ckg-info"><b>Ranura ${i + 1}${llena(x) ? ' · ' + esc(x.nombre) : ''}${uso ? ' <em>· la de esta partida</em>' : ''}</b><span>${det}</span></div>` +
+        `<div class="ckg-acc"><button type="button" class="oro" data-g="aca" data-i="${i}">GUARDAR AQUÍ</button></div></div>`;
+    }).join('') + '</div>' + (o.volver ? '<button type="button" class="ckg-volver">◂ Volver</button>' : '');
+    cont.querySelectorAll('[data-g]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      try { sfx.fx('ui_click', 0.6, { minGap: 80 }); } catch (er) {}
+      const i = +b.dataset.i, g = b.dataset.g;
+      if (g === 'aca') { if (llena(leer()[i]) && i !== activa) return pintarGuardar(cont, s, alElegir, o, i); return alElegir(i); }
+      if (g === 'si') return alElegir(i);
+      return pintarGuardar(cont, s, alElegir, o, null);
+    });
+    const v = cont.querySelector('.ckg-volver'); if (v) v.onclick = e => { e.stopPropagation(); o.volver(); };
+  };
+  /** La ventana para elegir dónde guardar (las camas): se abre cuando se puede y guarda en lugar (o donde está el héroe). */
+  const elegirYGuardar = (s, lugar, titulo, n) => {
+    n = n || 0;
+    if (activa === null || !s.story || s._gameMode !== 'campaign') return;
+    if (!s.openOverlay || s._overlay || s.dialogOpen || s._doorTransition || s._ckEscena) { if (n < 40) s.time.delayedCall(250, () => elegirYGuardar(s, lugar, titulo, n + 1)); return; }
+    cssG();
+    let el = document.getElementById('ck-guardar');
+    const host = document.getElementById('game-wrapper') || document.body;
+    if (!el) {
+      el = document.createElement('div'); el.id = 'ck-guardar';
+      el.innerHTML = '<div class="ck-win"><h3></h3><p class="ckg-sub">Elegí la ranura. La de esta partida está marcada; en otra podés guardar otro punto de la aventura.</p><div class="ckg-cont"></div><button class="ck-close">No guardar (Esc)</button></div>';
+      host.appendChild(el);
+    } else if (el.parentElement !== host) host.appendChild(el);
+    el.querySelector('h3').textContent = titulo || 'Guardar la partida';
+    if (!s.openOverlay('ck-guardar')) return;
+    try { sfx.fx('book_open', 0.4, { rate: 1.3 }); } catch (e) {}
+    el.querySelector('.ck-close').onclick = () => s.closeOverlay && s.closeOverlay();
+    pintarGuardar(el.querySelector('.ckg-cont'), s, i => {
+      const ok = guardarEn(s, i, lugar);
+      if (s.closeOverlay) s.closeOverlay();
+      try { const J = window.CK_SONIDOS_JEFES; if (!(J && J.tocar && J.tocar('jf_guardado', 0.9))) sfx.fx('quest_done', 0.8); } catch (e) {}
+      try { s.createFloatingText(s.player.x, s.player.y - 50, ok ? '✦ GUARDADO EN LA RANURA ' + (i + 1) + ' ✦' : 'No se pudo guardar', ok ? 0xffe2a0 : 0xfca5a5); } catch (e) {}
+    });
   };
 
   // ------------------------------------------------------------------ pantalla de ranuras
@@ -296,6 +452,14 @@
 .ckr-pie{display:flex;justify-content:center}
 #btn-menu-continuar{border-image-source:url('assets/UI/theme/plank_gold.png') !important}
 #btn-hero-newgame{display:none !important}
+.ckr-slot.auto{border-style:double;border-color:#6b4a14;box-shadow:inset 0 0 0 2px #c48a22}
+.ckr-nombre small{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 6px 2px;font-family:Pixuf,monospace;font-size:10px;font-weight:400;
+  letter-spacing:.5px;color:#fff3cf;background:#6b4a14;border:1px solid #2a1606;text-shadow:none}
+/* (v3) con cuatro filas (el autoguardado arriba): el cuadro más ancho y los botones a la derecha (abajo si no entran) */
+body #ck-ranuras .modal-card{max-width:min(980px,96vw) !important;width:96% !important;max-height:94vh;overflow-y:auto;box-sizing:border-box}
+#ck-ranuras .ckr-slot{flex-wrap:wrap}
+#ck-ranuras .ckr-info{flex:1 1 280px}
+#ck-ranuras .ckr-acc{flex:0 1 auto;margin-left:auto}
 `;
   const estilo = () => {
     if (document.getElementById('ck-ranuras-css')) return;
@@ -388,7 +552,7 @@
       });
     }
     activa = null;
-    nueva = null;
+    nueva = null; deAuto = false;
     pidiendo = -1;
     confirmando = null;
     pintar();
@@ -403,7 +567,20 @@
     if (!m) return;
     const r = leer(),
       ahora = Date.now();
-    m.querySelector('.ckr-lista').innerHTML = r
+    // (v3) arriba, el autoguardado (si hay)
+    const au = leerAuto();
+    let filaAuto = '';
+    if (au) {
+      const st = au.story || {};
+      let cara = '';
+      try { cara = escena && escena.portraitFor && escena.textures.exists(au.heroe + '_idle') ? escena.portraitFor(au.heroe + '_idle') : ''; } catch (e) {}
+      filaAuto = `<div class="ckr-slot auto">${cara ? `<img class="ckr-cara" alt="" src="${cara}">` : '<div class="ckr-cara"></div>'}<div class="ckr-info">
+          <div class="ckr-nombre">${esc(au.nombre)}<small>AUTOGUARDADO</small></div>
+          <div class="ckr-det">${esc(nombreHeroe(au.heroe))} · Nivel ${st.level || 1} · ${st.coins || 0} monedas · ${esc(lugarTexto(au.lugar))}<br>
+          ${esc(objetivo(st))}<br>Jugado ${duracion(au.tiempo)} · ${hace(ahora - (au.fecha || ahora))}</div></div>
+          <div class="ckr-acc"><button class="ckr-btn oro" data-acc="auto" data-i="-1">CONTINUAR</button></div></div>`;
+    }
+    m.querySelector('.ckr-lista').innerHTML = filaAuto + r
       .map((x, i) => {
         if (confirmando && confirmando.i === i)
           return `<div class="ckr-slot"><div class="ckr-info"><div class="ckr-nombre">${esc(x.nombre)}</div>
@@ -440,7 +617,19 @@
     if (!llena(x) || !escena) return;
     cerrar();
     activa = i;
-    nueva = null;
+    nueva = null; deAuto = false;
+    escena.playerHero = x.heroe;
+    escena._ckIrA = x.lugar || null;
+    if (typeof escena.closeHeroSelectionModal === 'function') escena.closeHeroSelectionModal();
+    escena.startCampaign();
+  };
+  // (v3) seguir desde el autoguardado: la ranura de la partida es la de donde venía
+  const seguirAuto = () => {
+    const x = leerAuto();
+    if (!x || !escena) return;
+    cerrar();
+    activa = x.de >= 0 && x.de < N ? x.de : 0;
+    nueva = null; deAuto = true;
     escena.playerHero = x.heroe;
     escena._ckIrA = x.lugar || null;
     if (typeof escena.closeHeroSelectionModal === 'function') escena.closeHeroSelectionModal();
@@ -450,6 +639,7 @@
     const r = leer();
     if (a === 'volver') return cerrar();
     if (a === 'seguir') return seguir(i);
+    if (a === 'auto') return seguirAuto();
     if (a === 'no') {
       confirmando = null;
       return pintar();
@@ -484,7 +674,7 @@
       pidiendo = -1;
       cerrar();
       activa = i;
-      nueva = { i, nombre };
+      nueva = { i, nombre }; deAuto = false;
       escena._ckIrA = null;
       escena.openHeroSelectionModal('campaign');
       return;
@@ -502,6 +692,9 @@
     r.forEach((x, i) => {
       if (llena(x) && (mejor < 0 || (x.fecha || 0) > (r[mejor].fecha || 0))) mejor = i;
     });
+    // (v3) si el autoguardado es lo más nuevo, CONTINUAR sigue desde ahí ('A')
+    const a = leerAuto();
+    if (a && (mejor < 0 || (a.fecha || 0) > (r[mejor].fecha || 0))) return 'A';
     return mejor;
   };
   const ponerContinuar = () => {
@@ -519,8 +712,8 @@
       b.className = 'start-menu-btn sm-primary';
       camp.parentNode.insertBefore(b, camp);
     }
-    const x = leer()[i];
-    b.title = 'Seguir «' + x.nombre + '» donde quedaste';
+    const x = i === 'A' ? leerAuto() : leer()[i];
+    b.title = 'Seguir «' + x.nombre + '» donde quedaste' + (i === 'A' ? ' (autoguardado)' : '');
     b.innerHTML = '<span><img src="assets/UI/pix/play.png" class="px-ico sm-ico" alt="">CONTINUAR</span>';
   };
   const escenaActual = () => window.activeGameScene || (window.game && game.scene && game.scene.scenes.find(s => s.startCampaign));
@@ -550,7 +743,7 @@
           sfx.fx('ui_click', 0.8, { minGap: 150 });
         }
         escena = s;
-        seguir(i);
+        if (i === 'A') seguirAuto(); else seguir(i);
       }
     },
     true
@@ -577,5 +770,6 @@
 
   // (v2) suma lo de los tótems: guardarAqui, ranura, lugarActual, sinGuardar, llegada
   window.CK_PARTIDAS = { leer, ultima, activa: () => activa, abrir: () => abrir(escenaActual()),
-    guardarAqui, ranura: () => (activa === null ? null : leer()[activa]), lugarActual, sinGuardar, llegada, firma };
+    guardarAqui, ranura: () => (activa === null ? null : leer()[activa]), lugarActual, sinGuardar, llegada, firma,
+    guardarEn, pintarGuardar, elegirYGuardar, autoguardar, leerAuto, autoPrendido };
 })();

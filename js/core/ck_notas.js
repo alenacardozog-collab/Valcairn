@@ -9,6 +9,14 @@
    - El diario (tecla del diario) dice "Notas encontradas: N de 14".
    Borrar su línea de index.html las saca. */
 /* (29/11) la carta de la Reina habla de Elia y de la piedra del este (antes, Lía y las torres de hielo). */
+/* (01/12, v2, pedido del dueño: "poné algunas notas dentro de interiores para que puedan ser explorados y que expliquen lores
+   de la zona, de lo que ha pasado, de notas de granjeros que abandonaron a su familia o desaparecidos, para darle profundidad;
+   el único lugar donde no hay notas es en la tierra de los orcos"): doce notas nuevas, todas adentro de casas y salas
+   (ninguna en las tierras orcas): la Casa grande y su piso de arriba, la Tienda de Víveres, la Cocina Real, la Herrería del
+   castillo, los cuartos de la posada, la casa de los granjeros, la del pastor, la casita del cerco y el molino de San Roque,
+   la casa abandonada de Brumavieja y la casa quemada del Norte del Roble. Se leen en el papel (ck_lecturas.js v5) y quedan
+   en el inventario. Además se exporta también como CK_NOTAS_MAPA: el panel de notas de prueba (ck_notas_prueba.js) usa el
+   mismo nombre CK_NOTAS y lo tapaba (por eso las notas del piso salían en el cuadro de diálogo). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype, E = window.CK_ESCENA;
@@ -27,7 +35,55 @@
     'ed_tierras_orcas.main': { t: 'Una tablilla orca', l: ['Marcas talladas en un hueso. Algunas se entienden:', '«Grushak no manda. Grushak escucha a la voz verde. La voz verde quiere el castillo de los hombres.»'] },
     'ed_pueblo_orco.main': { t: 'Un dibujo de chico', l: ['Un dibujo hecho con carbón: un orquito y un nene humano jugando a la taba.', 'Abajo, en letra de orco: «Gorak y yo». Parece viejo.'] },
     'ed_fortaleza_orca.main': { t: 'Un pergamino con sello rojo', l: ['El sello es un cuerno retorcido. No es orco.', '«Cuando la cerradura del monolito se rompa, abriremos el Abismo. Los hombres y los orcos serán nuestros por igual.»'] },
-    'ed_granero.main': { t: 'Un papel entre la paja', l: ['«Garufa: no se come los ratones, los junta. Tiene siete en el altillo, en fila. No sé qué está tramando.» — Tobi'] }
+    'ed_granero.main': { t: 'Un papel entre la paja', l: ['«Garufa: no se come los ratones, los junta. Tiene siete en el altillo, en fila. No sé qué está tramando.» — Tobi'] },
+    // (v2) las de los interiores
+    'ed_casa_grande.main': { t: 'Una carta sin terminar', l: [
+      '«Ana: me voy antes de que amanezca. No me busques en el camino del castillo: el Rey no recibe a los que llegan con las manos vacías. Me voy al sur, donde dicen que todavía pagan el trigo.»',
+      '«Te dejo la vaca y la mitad de las semillas. Decile a Tobi que el perro ahora es suyo.»',
+      '«No le digas por qué me fui. Decile que fui a buscar trabajo. Eso es verdad, más o menos.»'] },
+    'ed_casa_de_arriba.main': { t: 'Un diario debajo del colchón', l: [
+      '«Papá se fue hace tres lunas. Mamá dice que vuelve con la cosecha. La cosecha ya pasó.»',
+      '«Anoche escuché su voz afuera, entre la niebla, diciendo mi nombre. Mamá trabó la puerta con la mesa y me tapó los oídos.»',
+      '«Yo no quería que me los tapara.»'] },
+    'ed_tienda_de_viveres.main': { t: 'El libro de los fiados', l: [
+      '«Familia Sauce: debe pan de tres semanas. Se fueron al norte a buscar al hijo. No volvieron. Lo borro.»',
+      '«Familia Lagos: debe sal y velas. El padre fue a pedir al castillo; volvió con un golpe de los mercenarios y sin respuesta.»',
+      '«Ya no fío más. No porque no quiera: porque ya no queda a quién cobrarle.»'] },
+    'ed_cocina_real.main': { t: 'Una nota en el clavo de las órdenes', l: [
+      '«Para el banquete del Rey: cordero, faisanes, tres toneles del sur y pan blanco. Para cuarenta.»',
+      'Debajo, con letra de cocinera: «En la aldea comen nabos hervidos. Los huesos y la grasa los dejo en el balde de la puerta de atrás. Si alguien pregunta, se los comieron los perros.»'] },
+    'ed_herreria.main': { t: 'Un encargo de la Corona', l: [
+      '«Doce armaduras con el sello real, para la guardia nueva. Pagadas por adelantado.»',
+      'Al dorso, con carbón: «La guardia nueva no es de Valcairn. Son mercenarios del sur: cobran antes, no juran nada y les sobra la risa cuando pasan por la aldea.»',
+      '«Les hice las hebillas flojas. Que el Rey no se entere.» — el herrero del castillo'] },
+    'ed_posada_san_roque_arriba.main': { t: 'Una carta olvidada en un cuarto', l: [
+      '«Posadero: le dejo la pieza paga hasta el domingo. Si no vuelvo, queme la carta del Rey que dejé abajo del colchón: ya la leyeron todos los pueblos que pude cruzar.»',
+      '«Nadie vino por la recompensa. Bueno, uno sí: grandote, con un escudo que le queda grande. Le pregunté el nombre y me dijo que primero quería ver el oro.»',
+      '— un mensajero del Rey'] },
+    'ed_casa_granjeros_san_roque.main': { t: 'Una carta de despedida', l: [
+      '«Marga: el campo ya no da. Los soldados del Rey se llevaron la mitad del trigo "para la guerra" y lo que quedó lo quemaron en la frontera.»',
+      '«Me voy con la caravana del sur. Cuando junte para tres bolsas de sal, vuelvo a buscarlos. Te lo juro.»',
+      'Debajo, con otra letra: «Eso fue hace un año. Los chicos ya no preguntan.»'] },
+    'ed_casa_pastor_san_roque.main': { t: 'Las cuentas de un pastor', l: [
+      '«Ovejas: cuarenta y dos. Treinta y nueve. Treinta y cinco. Treinta.»',
+      '«No las come nada. No hay sangre ni lana en el campo. A la mañana faltan, y la tranquera sigue cerrada.»',
+      '«Esta noche me quedo despierto con el farol. Si mañana falta alguien en esta lista, que sea una oveja.»'] },
+    'ed_casita_cerco_san_roque.main': { t: 'Una lista con dibujos', l: [
+      '«Cosas que se llevó mi hermano cuando fue al castillo a pedirle al Rey: el gorro, el cuchillo de papá, mi piedra de la suerte.»',
+      '«Cosas que trajo cuando volvió: nada. Ni a él.»',
+      '«El molinero dice que lo vio pasar de noche, caminando para el norte, sin farol. Yo dejo la puerta sin trabar, por las dudas.»'] },
+    'ed_molino_san_roque.main': { t: 'Una tabla escrita con tiza', l: [
+      '«Harina para el castillo: veinte bolsas. Para el pueblo: cuatro.»',
+      '«Los soldados del Rey ya no cuidan los caminos: los cobran. Peaje en el puente, peaje en el cruce, peaje para pasar con tu propio trigo.»',
+      '«Dicen que la Princesa sí escucha. Dicen.»'] },
+    'ed_casa_peste.main': { t: 'Una carta en la mesa servida', l: [
+      'La mesa quedó puesta: cuatro platos, el guiso frío y una vela consumida hasta el plato.',
+      '«Hijo: si volvés del castillo y no estamos, no nos busques en la niebla. Tu padre salió a buscar a tu hermana y no volvió.»',
+      '«Ahora tu hermana me llama desde afuera, con su voz de siempre. Voy a abrir la puerta. Perdoname.»'] },
+    'ed_casa_quemada_norte.main': { t: 'Una hoja chamuscada', l: [
+      '«…no fue un rayo. La niebla entró por debajo de la puerta, verde, y las velas se pusieron frías.»',
+      '«Juan prendió fuego la casa para que no entrara más. Nos salvamos los tres. La casa no.»',
+      '«Le escribí al Rey pidiendo madera. Contestó su secretario: que el reino tiene otras prioridades.»'] }
   };
   const IDS = Object.keys(NOTAS), TOTAL = IDS.length;
   const st = S => (S && S._gameMode === 'campaign' && S.story) || null;
@@ -122,9 +178,22 @@
     try { const n = !this.dialogOpen && !this._overlay && cerca(this); if (n && !(this.nearbyStoryNPC && this.nearbyStoryNPC())) { leer(this, n); return; } } catch (e) { console.warn('[notas]', e); }
     return i0.apply(this, arguments);
   };
+  // (v2) si la nota se va sin leerse (algo rearmó la sala después de ponerla: pasaba en la casa abandonada), vuelve a ponerse
+  const vigia = S => {
+    const now = Date.now(); if (now - (S._ckNotaVig || 0) < 1000) return; S._ckNotaVig = now;
+    if (S._ckNota && S._ckNota.sp && S._ckNota.sp.active) return;
+    if (S._doorTransition || S._ckEscena || document.querySelector('.ck-carga.on, #ck-carga.on')) return;
+    const s = st(S); if (!s || !S.player) return;
+    const z = S.currentZoneKey(); if (!NOTAS[z]) return;
+    const f = fl(s); if ((f.notas || {})[z] || !(f.notas_pos || {})[z]) return;
+    // (con cofres cerrados en el lugar la nota sale del cofre: ck_lecturas.js la saca del piso)
+    const Ro = window.CK_ROMPIBLES; if (Ro && Ro.COFRES && Ro.COFRES[z] && (S._ckRomp || []).some(o => o.cofre && !o.abierto)) return;
+    poner(S);
+  };
   const us0 = P.updateStory;
   P.updateStory = function () {
     const r = us0.apply(this, arguments);
+    try { vigia(this); } catch (e) {}
     try {
       const n = !this.dialogOpen && cerca(this), pr = document.getElementById('ck-prompt');
       if (n && pr) { pr.textContent = 'T · Leer'; pr.classList.add('on'); this._ckNotaPrompt = true; }
@@ -164,5 +233,5 @@
     return r;
   };
 
-  window.CK_NOTAS = { NOTAS, TOTAL, poner, elegir };
+  window.CK_NOTAS = window.CK_NOTAS_MAPA = { NOTAS, TOTAL, poner, elegir };   // (v2) CK_NOTAS lo pisa el panel de notas de prueba
 })();

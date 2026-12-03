@@ -22,6 +22,12 @@
    window.CK_C3_HUD_DEM (el cartel de arriba). Borrar las dos líneas de index.html vuelve a los diablillos de antes. */
 /* (30/11, v3, notas 13 y 21 de notas_para_corregir (11).json: "los proyectiles son cajas negras" en el Gran Salón y en el Patio
    de Armas): la bala del caballero del escudo, la flecha y el rayo se arman en cualquier mapa, no sólo en los pueblos en llamas. */
+/* (01/12, v4, notas 2 y 3 de notas_para_corregir (13).json, en la Aldea: "Seravel aparece diminuta, arreglá su tamaño" y "que la
+   entrada sea más épica, siempre que aparezca un jefe que sea en una cinemática"): el jefe de cada lugar sale en una escena
+   (franjas, el héroe quieto): la tierra tiembla, la cámara va al lugar y se acerca, se abre la grieta grande con su brillo y el
+   jefe TREPA de adentro ya con su tamaño (se lo ve subir desde el borde de la grieta, recortado al ras del piso, en vez de
+   crecer de chiquito, que era lo que se veía diminuto), ruge con el fogonazo y la onda, sale su tarjeta y la cámara vuelve al
+   héroe. Recién ahí pelea. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof ENEMY_TYPES === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -336,7 +342,7 @@
     }
     return { x: a.x + Q.punto[0], y: a.y + Q.punto[1] };
   };
-  const aparecer = (S, I, Q) => {
+  const aparecerSimple = (S, I, Q) => {
     S._rcSale = true;
     const def = ENEMY_TYPES[Q.jefe], sc = def.scale || 1;
     son('ck_derrumbe', 0.7); S.cameras.main.shake(900, 0.006);
@@ -377,6 +383,120 @@
     });
   };
 
+  // (v4) la entrada en una escena
+  const anilloOnda = (S, x, y, radio, col) => {
+    const g = S.add.graphics().setDepth(y + 60).setBlendMode(ADD()), o = { r: 10, a: 0.95 };
+    S.tweens.add({ targets: o, r: radio, a: 0, duration: 620, ease: 'Cubic.easeOut', onUpdate: () => { g.clear(); g.lineStyle(5, col, o.a); g.strokeEllipse(x, y, o.r * 2, o.r * 1.15); }, onComplete: () => g.destroy() });
+  };
+  const aparecer = (S, I, Q) => {
+    const E = window.CK_ESCENA, IV = window.CK_INFIERNO_VIVO;
+    if (!E || !E.correr || S._ckEscena) return aparecerSimple(S, I, Q);
+    S._rcSale = true; S._rcSaleI = I;
+    const def = ENEMY_TYPES[Q.jefe], sc = def.scale || 1;
+    const q = Q.fijo ? { x: area(S).x + Q.punto[0], y: area(S).y + Q.punto[1] } : lugarCerca(S, Q);
+    const cam = S.cameras.main, z0 = cam.zoom;
+    let e = null, fuera = false;
+    // su tarjeta sale en la escena, cuando ya rugió (que no salte sola mientras trepa)
+    const PR = window.CK_PRESENTACIONES, carta = PR && PR.POR_TIPO && PR.POR_TIPO[Q.jefe];
+    let yaVista = true;
+    try { const f = S.story && (S.story.flags = S.story.flags || {}); if (f && carta) { const v = f.presentados = f.presentados || {}; yaVista = !!v[carta.id]; v[carta.id] = 1; } } catch (er) {}
+    const sigue = () => !fuera && S._c3Inf === I && S.player && S.player.active;
+    // lo que queda del jefe si la escena se corta en el medio (cambio de zona, menú): que no quede trabado ni a medias
+    const soltar = () => {
+      if (!vivo(e)) return;
+      try { e.setCrop(); } catch (er) {}
+      try { if (e.body) { e.body.enable = true; e.body.reset(e.x, e.y); } } catch (er) {}
+      e.isAttacking = false; if (e.state === 'ckrc') e.state = 'chase';
+    };
+    E.correr(S, async () => {
+      try { S.player.setVelocity(0, 0); } catch (er) {}
+      son('ck_derrumbe', 0.75); cam.shake(1000, 0.006);
+      S.createFloatingText(S.player.x, S.player.y - 56, '¡La tierra tiembla…!', 0xfca5a5);
+      await E.esperar(500);
+      if (!sigue()) return;
+      const a = area(S);
+      await E.camara(S, q.x - a.x, q.y - a.y - 34, 1000);
+      if (!sigue()) return;
+      cam.zoomTo(z0 * 1.22, 900, 'Sine.easeInOut');
+      son('ck_derrumbe', 0.55, { rate: 0.8 }); cam.shake(1400, 0.004);
+      // la grieta grande, con su brillo, y la criatura que trepa de adentro
+      e = await new Promise(res => {
+        if (IV && IV.grieta && S._ckiv) {
+          IV.grieta(S, q.x, q.y, Q.jefe, 1500, res);
+          try { const V = S._ckiv, gr = V && V.grietas[V.grietas.length - 1]; if (gr) { S.tweens.add({ targets: gr.g, scaleX: 2.8, scaleY: 2.3, duration: 800, delay: 380 }); S.tweens.add({ targets: gr.gl, scaleX: 3.2, scaleY: 2.2, duration: 800, delay: 380 }); } } catch (er) {}
+        } else S.time.delayedCall(1500, () => res(S._c3Inf === I ? S.spawnEnemy(q.x, q.y - 10 * sc, Q.jefe) : null));
+        for (let k = 0; k < 5; k++) S.time.delayedCall(250 + k * 240, () => { if (sigue()) { chispas(S, q.x, q.y, 6, 0xff5020, 60); polvo(S, q.x, q.y, 3, 0x3a2420); } });
+      });
+      if (!vivo(e) || !sigue()) { if (vivo(e)) soltar(); return; }
+      // (trepar lo achica y lo hace crecer: acá va con su tamaño desde el principio)
+      let sx = e.scaleX, sy = e.scaleY;
+      if (sy < sc * 0.6) { S.tweens.killTweensOf(e); sx = e.scaleX / 0.4; sy = e.scaleY / 0.2; }
+      e.setScale(sx, sy).setAlpha(1);
+      e.isAttacking = true; e.state = 'ckrc'; e._target = null;
+      try { e.setVelocity(0, 0); if (e.body) e.body.enable = false; } catch (er) {}
+      e.setFlipX(S.player.x < q.x);
+      if (S.anims.exists(e.type + '_walk')) e.play(e.type + '_walk', true);
+      // de los pies (10 px de hoja por debajo del centro) a lo más alto del dibujo
+      const m = E.medir ? E.medir(e.frame) : null, fh = e.frame.height || 100;
+      const alto = Math.max(24, ((m ? 0.6 - m.cab : 0.35) * fh) * sy) + 6, yF = q.y - 10 * sy;
+      const recorte = () => {
+        if (!e.active) return;
+        const top = e.y - e.originY * e.displayHeight, gy = (q.y - top) / sy;
+        e.setCrop(0, 0, e.frame.width, Math.max(0, Math.min(e.frame.height, gy)));
+      };
+      e.x = q.x; e.y = yF + alto; recorte();
+      son('ck_demonio_rugido', 0.7, { rate: 0.4 });
+      await new Promise(res => {
+        const o = { t: 0 };
+        S.tweens.add({ targets: o, t: 1, duration: 1700, ease: 'Sine.easeOut', onUpdate: () => {
+          if (!e.active) return;
+          e.x = q.x + (o.t < 0.95 ? R(-1.2, 1.2) : 0); e.y = yF + alto * (1 - o.t); recorte();
+          if (Math.random() < 0.18) { polvo(S, q.x + R(-14, 14), q.y, 2, 0x3a2420); chispas(S, q.x, q.y, 2, 0xff6020, 40); }
+        }, onComplete: res });
+      });
+      if (!vivo(e)) return;
+      try { e.setCrop(); } catch (er) {}
+      e.x = q.x; e.y = yF;
+      if (!sigue()) { soltar(); return; }
+      // ruge: fogonazo, la onda y el temblor
+      const an = ['attack2', 'attack1'].map(k => e.type + '_' + k).find(k => S.anims.exists(k));
+      if (an) e.play(an, true);
+      son('ck_demonio_rugido', 1, { rate: 0.55 });
+      cam.flash(280, 255, 60, 30); cam.shake(700, 0.012);
+      chispas(S, q.x, q.y, 30, 0xff5020, 90); polvo(S, q.x, q.y, 12, 0x3a2420);
+      anilloOnda(S, q.x, q.y, 120, 0xff6020);
+      S.time.delayedCall(160, () => anilloOnda(S, q.x, q.y, 80, 0xffb050));
+      await E.esperar(1000);
+      if (vivo(e) && S.anims.exists(e.type + '_idle')) e.play(e.type + '_idle', true);
+      // su tarjeta (una sola vez por partida), con la cámara todavía en él
+      if (carta && !yaVista && PR.mostrar) {
+        await new Promise(res => { let ok = false; const fin = () => { if (!ok) { ok = true; res(); } }; try { PR.mostrar(S, carta.id, fin); } catch (er) { fin(); } setTimeout(fin, 9000); });
+        for (let i = 0; i < 40 && PR.activa && PR.activa(); i++) await E.esperar(100);
+      }
+      await E.esperar(300);
+      if (!sigue()) { soltar(); return; }
+      cam.zoomTo(z0, 700, 'Sine.easeInOut');
+      const p = pies(S);
+      await E.camara(S, p.x - area(S).x, p.y - area(S).y - 20, 800);
+    }).then(() => {
+      fuera = true;
+      S._rcSale = false;
+      try { if (Math.abs(cam.zoom - z0) > 0.01) cam.zoomTo(z0, 400); } catch (er) {}
+      if (!vivo(e)) return;
+      soltar();
+      if (S._c3Inf !== I) return;
+      // lo de siempre: queda en su lugar, cuenta como el jefe del lugar y sale a pelear
+      e.home = { x: e.x, y: e.y };
+      S._rcQ = q;
+      e.zone = (S.currentZoneKey && S.currentZoneKey()) || e.zone;
+      e._c3slot = 'j0'; e._c3z = I.z; e._c3guarda = true; e._rcJefe = true; e._target = null;
+      e._rcEsp = S.time.now + R(5000, 7000);
+      e.attackCooldown = Math.max(e.attackCooldown || 0, S.time.now + 700);
+      if (S.placeEnemyClear) S.placeEnemyClear(e);
+      S.time.delayedCall(200, () => vivo(e) && S.alertEnemy && S.alertEnemy(e));
+    });
+  };
+
   // ================================================================== 6. CADA CUADRO
   const u0 = P.update;
   P.update = function () {
@@ -406,6 +526,7 @@
       // ¿ya no queda nadie más? sale el jefe
       if ((S._rcMira || 0) > now) return r;
       S._rcMira = now + 400;
+      if (S._rcSale && S._rcSaleI && S._rcSaleI !== I) S._rcSale = false;     // (v4) una escena que se cortó con el menú
       if (j || S._rcSale || !hay(Q.jefe)) return r;
       const E3 = C.est(S.story, I.z); if (E3.ok || E3.m.indexOf('j0') >= 0) return r;
       const cs = C.casillas(I.z);

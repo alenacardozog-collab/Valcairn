@@ -149,9 +149,26 @@
     const D = PROY[key]; if (!D || !o || o._ckFx) return;
     o._ckFx = true;
     if (key === 'ck_onda') {                    // la onda de corte: el efecto viaja solo, la textura vieja se apaga
+      // (03/12, "al lanzarlo al lado izquierdo o abajo o arriba el efecto sale torcido") el efecto nace cuando la onda todavía
+      // no tiene velocidad (se la dan después de crearla), así que siempre miraba a la derecha. Ahora toma el giro de hacia
+      // dónde viaja en cada cuadro, y de arriba o abajo la caja de golpe se acuesta (es una media luna ancha, no alta).
       o.setAlpha(0.15);
-      const v = o.body ? o.body.velocity : { x: 1, y: 0 };
-      fx(S, 'onda', o.x, o.y, { escala: 0.55, giro: Math.atan2(v.y, v.x), sigue: o, prof: 30001 });
+      const s = fx(S, 'onda', o.x, o.y, { escala: 0.55, sigue: o, prof: 30001 });
+      let acostada = false;
+      const giro = () => {
+        const v = o.body && o.body.velocity;
+        if (v && (v.x || v.y)) {
+          if (!acostada && Math.abs(v.y) > Math.abs(v.x) && o.body.sourceHeight > o.body.sourceWidth) {
+            acostada = true; o.body.setSize(o.body.sourceHeight, o.body.sourceWidth);
+          }
+          return Math.atan2(v.y, v.x);
+        }
+        return o.rotation || 0;
+      };
+      if (s) {
+        const upd = () => { if (!s.active || !o.active) return S.events.off('postupdate', upd); s.setRotation(giro()); };
+        upd(); S.events.on('postupdate', upd);
+      }
       return;
     }
     o.setAlpha(0.01);

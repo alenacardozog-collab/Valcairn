@@ -46,6 +46,10 @@
      estallido de luz dorada, fanfarria y ovación, los soldados levantan las armas y la gente grita su nombre. */
 /* (30/11, v7, notas 1 y 3 de notas_para_corregir (11).json): "Volver al reino" deja al héroe en el Gran Salón (si algo lo
    mandaba a la taberna de El Roble, vuelve al salón) y el juicio tiene ocho vecinos más mirando y opinando. */
+/* (04/12, notas 0 y 2 de notas_para_corregir (17)): en la sala del Sello, antes del portal, Elia pregunta cómo salir, el héroe
+   no sabe, aparecen partículas y el portal se abre de golpe con Eloy; en el Gran Salón, antes de aceptar, el héroe dice que
+   hay alguien más que lo merece, la cámara va a Bruno ("¿Qué me miran?"), Elia lo llama, se arrodillan los dos y los nombra
+   Caballeros Reales de Valcairn (los honores en plural, la sala aclama a ambos). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -170,12 +174,17 @@
   };
 
   // ------------------------------------------------------------------ créditos (pedido: "Valcairn" en lugar de CastleKnight)
-  const AUTOR = 'Valcairn';
+  // (03/12, v8, pedido del dueño: "es un juego de Alen Cardozo, como creador, director y guionista") la lista corta (la del
+  // cierre del Capítulo 1 y el cartel de FIN de antes); los créditos completos del final están en ck_final_creditos.js v5
+  // (v9: también Google Antigravity con Gemini 4 Neon y Argon, y los packs de itch.io)
+  const AUTOR = 'Alen Cardozo';
   const CREDITOS = [
     ['Un juego de', AUTOR],
-    ['Hecho con', 'el Taller de Valcairn y Phaser 3'],
-    ['Arte', 'packs de pixel art del proyecto, retocados y animados con PixelLab'],
-    ['Voces y sonidos', 'ElevenLabs'],
+    ['Creación, dirección y guion', AUTOR],
+    ['Hecho con', 'Phaser 3 y el Taller de Valcairn'],
+    ['Programación', 'Claude (Anthropic) y Google Antigravity (Gemini 4 Neon y Argon)'],
+    ['Arte', 'PixelLab, Google Flow y packs de pixel art de itch.io'],
+    ['Música, voces y sonidos', 'ElevenLabs'],
     ['Letra', 'Grenze, de Omnibus-Type (licencia OFL)'],
     ['', 'Gracias por jugar']
   ];
@@ -196,8 +205,27 @@
     let eloy = null, por = null;
     const ok = await e.correr(S, async () => {
       await e.camara(S, ox - (ox - px) / 2, oy - 40, 700);
+      // (04/12, nota 2 de notas (17): "acá Elia pregunta 'ahora cómo salimos' y decimos que no sabemos; de repente partículas
+      // empiezan a aparecer, y se abre el portal en una y aparece Eloy")
+      if (el) { el.setFlipX(S.player.x < el.x); await e.dialogo(S, 'Princesa Elia', ['¿Y ahora? ¿Cómo salimos de acá?'], 'npc8_villager'); }
+      await e.globo(S, S.player, '…No lo sé.', 1600);
+      await e.esperar(600);
+      sonar('ck_particulas_portal', 0.9) || sonar('heal', 0.5, { rate: 0.7 });
+      const PX = a.x + ox, PY = a.y + oy - 40;
+      const motas = S.time.addEvent({ delay: 50, repeat: 34, callback: () => {
+        for (let i = 0; i < 2; i++) {
+          const an = Math.random() * Math.PI * 2, d = 26 + Math.random() * 60;
+          const q = S.add.rectangle(PX + Math.cos(an) * d, PY + Math.sin(an) * d * 0.8, 2, 2, Math.random() < 0.5 ? 0xd8e8ff : 0x8ab8ff, 0).setDepth(PY + 120).setBlendMode(Phaser.BlendModes.ADD);
+          S.tweens.add({ targets: q, fillAlpha: 1, duration: 200 });
+          S.tweens.add({ targets: q, x: PX + (q.x - PX) * 0.15, y: PY + (q.y - PY) * 0.15 - 4, duration: 900 + Math.random() * 500, ease: 'Sine.easeIn', onComplete: () => q.destroy() });
+        }
+      } });
+      await e.esperar(900);
+      if (el) e.globo(S, el, '¿Qué es eso…?', 1300);
+      await e.esperar(900);
+      motas.remove();
       por = portalAzul(S, a.x + ox, a.y + oy);
-      sonar('ck_portal_abre', 0.7, { rate: 0.9 }); S.cameras.main.flash(260, 150, 190, 255);
+      sonar('ck_portal_abre', 0.85, { rate: 0.9 }); S.cameras.main.flash(320, 150, 190, 255); S.cameras.main.shake(300, 0.004);
       await e.esperar(1100);
       eloy = e.actor(S, ELOY(S), ox, oy - 2, { escala: 1.3 });
       eloy.setAlpha(0); S.tweens.add({ targets: eloy, alpha: 1, duration: 500 });
@@ -372,29 +400,35 @@
     ['npc6_villager', null, 414, 262, true], ['npc2_villager', null, 418, 400, true], ['npc12_villager', null, 354, 468, true], ['npc14_villager', null, 390, 222, true]
   ];
   // (v6) el nombramiento: silencio, luz, la espada en los hombros y el estallido al levantarse
-  const nombrar = async (S, e, elia, sold, vec, dice) => {
+  // (04/12, nota 0 de notas (17)) con b2 (Bruno) el nombramiento es de los dos: se arrodillan juntos, los honores van en plural
+  // y la sala los aclama a ambos como Caballeros Reales
+  const nombrar = async (S, e, elia, sold, vec, dice, b2) => {
     const cam = S.cameras.main, pl = S.player, z0 = cam.zoom, sy0 = pl.scaleY, objs = [];
+    const dos = !!(b2 && b2.active), by0 = dos ? b2.scaleY : 1;
+    const mx = dos ? (pl.x + b2.x) / 2 : pl.x, my = dos ? (pl.y + b2.y) / 2 : pl.y;
     let vin = null;
     try {
       dice(sold, '¡Silencio en la sala!', 1300);
       await e.esperar(900);
       // se apaga el salón alrededor y queda una luz sobre los dos
       try { if (cam.postFX) { vin = cam.postFX.addVignette(0.5, 0.5, 0.9, 0); S.tweens.add({ targets: vin, strength: 0.55, radius: 0.5, duration: 1800 }); } } catch (er) { vin = null; }
-      const luz = S.add.ellipse((elia.x + pl.x) / 2, (elia.y + pl.y) / 2, 120, 110, 0xfff0c0, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(pl.y + 40);
+      const luz = S.add.ellipse((elia.x + mx) / 2, (elia.y + my) / 2, dos ? 150 : 120, 110, 0xfff0c0, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(pl.y + 40);
       objs.push(luz); S.tweens.add({ targets: luz, fillAlpha: 0.16, duration: 1500 });
-      cam.stopFollow(); cam.pan((elia.x + pl.x) / 2, (elia.y + pl.y) / 2 - 12, 1600, 'Sine.easeInOut');
+      cam.stopFollow(); cam.pan((elia.x + mx) / 2, (elia.y + my) / 2 - 12, 1600, 'Sine.easeInOut');
       cam.zoomTo(z0 * 1.3, 1800, 'Sine.easeInOut');
       sonar('ck_tela', 0.4) || sonar('sword_swing2', 0.25, { rate: 0.5 });
       // el héroe se arrodilla
       S._ckEscenaAnim = true;
       S.tweens.add({ targets: pl, scaleY: sy0 * 0.84, duration: 420, ease: 'Quad.easeOut' });
+      if (dos) { S.tweens.add({ targets: b2, scaleY: by0 * 0.84, duration: 420, delay: 160, ease: 'Quad.easeOut' }); S.time.delayedCall(160, () => sonar('ck_paso_armadura', 0.5, { rate: 0.8 })); }
       await e.esperar(1500);
       // la espada de la reina: un destello que baja a cada hombro y a la frente
       sonar('sword_swing2', 0.5, { rate: 0.6 });
       const brillo = S.add.star(elia.x + 6, elia.y - 30, 4, 2, 7, 0xffffff, 1).setBlendMode(Phaser.BlendModes.ADD).setDepth(pl.y + 60);
       objs.push(brillo); S.tweens.add({ targets: brillo, angle: 360, duration: 1400, repeat: -1 });
-      const toque = async (dx, dy, txt) => {
-        await new Promise(r => S.tweens.add({ targets: brillo, x: pl.x + dx, y: pl.y + dy, duration: 650, ease: 'Sine.easeInOut', onComplete: r }));
+      const toque = async (dx, dy, txt, quien) => {
+        const q = quien || pl;
+        await new Promise(r => S.tweens.add({ targets: brillo, x: q.x + dx, y: q.y + dy, duration: 650, ease: 'Sine.easeInOut', onComplete: r }));
         sonar('sword_hit', 0.35, { rate: 1.7 }) || sonar('ck_campana_lejos', 0.4);
         sonar('ck_campana_lejos', 0.35, { rate: 1.2 });
         cam.flash(160, 255, 240, 200);
@@ -405,35 +439,46 @@
         }
         await e.dialogo(S, 'Reina Elia', [txt], 'npc8_villager');
       };
-      await toque(7, -10, 'Por tu valor en la frontera, cuando la línea de Bruno no retrocedió ni un paso…');
-      await toque(-7, -10, 'Por tu lealtad, cuando el castillo te dio la espalda y vos no se la diste al reino…');
-      await toque(0, -18, 'Y por cruzar el Sello, cuando nadie más se animó…');
-      await e.esperar(500);
-      await e.dialogo(S, 'Reina Elia', ['…levantate, ' + titulo(S) + '.', (dama(S) ? 'Dama' : 'Caballero') + ' de Valcairn y protector' + (dama(S) ? 'a' : '') + ' de la corona.'], 'npc8_villager');
-      // se levanta: luz dorada, fanfarria y ovación
+      if (dos) {
+        await toque(7, -10, 'Por su valor en la frontera, cuando la línea de Valcairn no retrocedió ni un paso…');
+        await toque(-7, -10, 'Por su lealtad, cuando el castillo les dio la espalda y ustedes no se la dieron al reino…', b2);
+        await toque(0, -18, 'Y por cruzar el Sello y sostener el castillo, cuando nadie más se animó…', b2);
+        await e.esperar(500);
+        await e.dialogo(S, 'Reina Elia', ['…levántense, ' + titulo(S) + ' y Sir Bruno.', 'Caballeros Reales de Valcairn y protectores de la corona.'], 'npc8_villager');
+        S.tweens.add({ targets: b2, scaleY: by0, duration: 380, delay: 120, ease: 'Back.easeOut' });
+      } else {
+        await toque(7, -10, 'Por tu valor en la frontera, cuando la línea de Bruno no retrocedió ni un paso…');
+        await toque(-7, -10, 'Por tu lealtad, cuando el castillo te dio la espalda y vos no se la diste al reino…');
+        await toque(0, -18, 'Y por cruzar el Sello, cuando nadie más se animó…');
+        await e.esperar(500);
+        await e.dialogo(S, 'Reina Elia', ['…levantate, ' + titulo(S) + '.', (dama(S) ? 'Dama' : 'Caballero') + ' de Valcairn y protector' + (dama(S) ? 'a' : '') + ' de la corona.'], 'npc8_villager');
+      }
+      // se levanta(n): luz dorada, fanfarria y ovación
       S.tweens.add({ targets: pl, scaleY: sy0, duration: 380, ease: 'Back.easeOut' });
       S.tweens.add({ targets: brillo, alpha: 0, duration: 300 });
       cam.flash(500, 255, 225, 140); cam.shake(500, 0.004);
       sonar('ck_fanfarria', 0.8) || sonar('ck_logro', 0.7) || sonar('quest_done', 0.8);
       sonar('ck_ovacion', 0.7);
-      for (let i = 0; i < 40; i++) {
-        const c = S.add.circle(pl.x, pl.y - 20, 1 + Math.random() * 2, Math.random() < 0.5 ? 0xffd77a : 0xfff3c4, 1).setBlendMode(Phaser.BlendModes.ADD).setDepth(pl.y + 61);
+      for (let i = 0; i < (dos ? 70 : 40); i++) {
+        const qq = dos && i % 2 ? b2 : pl;
+        const c = S.add.circle(qq.x, qq.y - 20, 1 + Math.random() * 2, Math.random() < 0.5 ? 0xffd77a : 0xfff3c4, 1).setBlendMode(Phaser.BlendModes.ADD).setDepth(pl.y + 61);
         const an = Math.random() * Math.PI * 2, d = 30 + Math.random() * 70;
         S.tweens.add({ targets: c, x: c.x + Math.cos(an) * d, y: c.y + Math.sin(an) * d * 0.7 - 10, alpha: 0, duration: 900 + Math.random() * 600, onComplete: () => c.destroy() });
       }
-      S.createFloatingText(pl.x, pl.y - 60, '✦ ' + (dama(S) ? 'DAMA' : 'CABALLERO') + ' DE VALCAIRN ✦', 0xfde68a);
+      S.createFloatingText(mx, my - 60, dos ? '✦ CABALLEROS REALES DE VALCAIRN ✦' : '✦ ' + (dama(S) ? 'DAMA' : 'CABALLERO') + ' DE VALCAIRN ✦', 0xfde68a);
       if (vin) S.tweens.add({ targets: vin, strength: 0, radius: 0.9, duration: 1200 });
       S.tweens.add({ targets: luz, fillAlpha: 0, duration: 1200 });
       cam.zoomTo(z0, 1400, 'Sine.easeInOut');
-      dice(vec, '¡' + titulo(S).toUpperCase() + '!', 1600);
-      sold.forEach((o, i) => S.time.delayedCall(250 + i * 130, () => { if (!o.active) return; e.globo(S, o, i % 2 ? '¡' + (dama(S) ? 'DAMA' : 'CABALLERO') + '!' : '¡POR VALCAIRN!', 1500); S.tweens.add({ targets: o, y: o.y - 5, duration: 140, yoyo: true, repeat: 1 }); }));
+      dice(vec, '¡' + titulo(S).toUpperCase() + '!' + (dos ? ' ¡SIR BRUNO!' : ''), 1600);
+      sold.forEach((o, i) => S.time.delayedCall(250 + i * 130, () => { if (!o.active) return; e.globo(S, o, i % 2 ? (dos ? '¡CABALLEROS REALES!' : '¡' + (dama(S) ? 'DAMA' : 'CABALLERO') + '!') : '¡POR VALCAIRN!', 1500); S.tweens.add({ targets: o, y: o.y - 5, duration: 140, yoyo: true, repeat: 1 }); }));
       vec.forEach((o, i) => S.time.delayedCall(400 + i * 150, () => { if (!o.active) return; S.tweens.add({ targets: o, y: o.y - 6, duration: 160, yoyo: true, repeat: 1 }); }));
       await e.esperar(2200);
-      dice(vec, '¡Larga vida a la reina! ¡Y a ' + (dama(S) ? 'su dama' : 'su caballero') + '!', 1800);
+      dice(vec, '¡Larga vida a la reina! ¡Y a ' + (dos ? 'sus caballeros' : dama(S) ? 'su dama' : 'su caballero') + '!', 1800);
       await e.esperar(1600);
     } finally {
       S._ckEscenaAnim = false;
       try { pl.setScale(pl.scaleX, sy0); } catch (er) {}
+      try { if (dos && b2.active) b2.setScale(b2.scaleX, by0); } catch (er) {}
       try { if (vin) S.time.delayedCall(1300, () => { try { cam.postFX.remove(vin); } catch (er) {} }); } catch (er) {}
       try { S.time.delayedCall(1300, () => { if (Math.abs(cam.zoom - z0) > 0.001) cam.setZoom(z0); }); } catch (er) {}
       S.time.delayedCall(1300, () => objs.forEach(o => { try { o.destroy(); } catch (er) {} }));
@@ -536,8 +581,32 @@
       S.cameras.main.startFollow(elia, true, 0.08, 0.08);
       await e.caminar(S, elia, 240, 268, 30);
       elia.setFlipX(false);
-      await e.dialogo(S, 'Reina Elia', ['Arrodillate.'], 'npc8_villager');
-      await nombrar(S, e, elia, sold, vec, dice);
+      // (04/12, nota 0 de notas (17): "antes de aceptar decimos que no somos los únicos, que hay alguien más que merece; Elia dice
+      // 'no podría estar más de acuerdo', la cámara apunta a Bruno y éste, confundido, dice '¿qué me miran?'; Elia: 'vos sabés,
+      // frente a mí, soldado'; Bruno se para al lado nuestro, y ahí Elia nos da los honores en plural; la gente aclama y nos
+      // nombra caballeros reales")
+      let b2 = null;
+      if (bruno && bruno.active) {
+        await e.dialogo(S, nombre(S), ['Majestad… no fui ' + (dama(S) ? 'la única' : 'el único') + '.', 'Hay alguien más que lo merece tanto como yo.'], S.player.texture.key);
+        await e.dialogo(S, 'Reina Elia', ['…No podría estar más de acuerdo.'], 'npc8_villager');
+        S.cameras.main.stopFollow();
+        murmullo();
+        await e.camara(S, bruno.x - a.x, bruno.y - a.y - 20, 800);
+        bruno.setFlipX(false); await e.esperar(350); bruno.setFlipX(true); await e.esperar(350);
+        await e.globo(S, bruno, '¿…Qué? ¿Qué me miran?', 1800);
+        await e.dialogo(S, 'Reina Elia', ['Vos sabés. Frente a mí, soldado.'], 'npc8_villager');
+        dice(vec, '¡Bruno! ¡Bruno!', 1300);
+        const lado = S.player.x - a.x > 240 ? -1 : 1, bx = S.player.x - a.x + lado * 30, byy = (S.player.body ? S.player.body.bottom : S.player.y) - a.y;
+        sonar('ck_paso_armadura', 0.6, { rate: 0.9 });
+        S.cameras.main.startFollow(bruno, true, 0.08, 0.08);
+        await e.caminar(S, bruno, bx, byy, 46);
+        S.cameras.main.stopFollow();
+        bruno.setFlipX(bruno.x > elia.x);
+        await e.camara(S, 240, (268 + byy) / 2 - 10, 700);
+        b2 = bruno;
+        await e.dialogo(S, 'Reina Elia', ['Arrodíllense. Los dos.'], 'npc8_villager');
+      } else await e.dialogo(S, 'Reina Elia', ['Arrodillate.'], 'npc8_villager');
+      await nombrar(S, e, elia, sold, vec, dice, b2);
       await e.dialogo(S, 'Maestre Eloy', ['El Sello está cerrado otra vez. Sin las tres llaves juntas, la puerta duerme.',
         'El rojo se va a ir apagando. Va a llevar tiempo… pero se va a apagar.'], ELOY(S));
       await e.dialogo(S, 'Capitán Bruno', ['Y si algo vuelve a salir de ahí abajo… esta vez nos va a encontrar despiertos.'], 'g_knight_idle');

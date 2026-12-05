@@ -32,6 +32,9 @@
    da luz en la penumbra (ck_oscuridad.js + ck_luz.js).
    Lo que se resuelve queda en la partida (story.flags.mz). Va después de ck_mazmorra_sello_arte.js, ck_capitulo3.js
    (los demonios) y ck_fuegos_vivos.js. Borrar sus dos líneas de index.html lo saca (el mapa queda sin puzzles). */
+/* (04/12, nota 7 de notas_para_corregir (17): "haz que tengamos que terminar esta secuencia, y que no podamos usar el dash"):
+   las baldosas piden pisar las dos buenas en orden; si se pasa del otro lado sin eso, las runas lo devuelven al principio.
+   El dash sobre ellas lo apaga ck_notas_17.js. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof INTERIOR_LAYOUTS === 'undefined') return;
   const D = window.EDITOR_DATA, ID = 'mazmorra_sello', A = window.CK_MAZMORRA_ARTE;
@@ -858,19 +861,38 @@
         if (S.enemies && (!pu.ult || now - pu.ult > 700)) S.enemies.getChildren().forEach(e => { if (!vivo(e)) return; if (Math.abs(e.x - a.x - pu.x) < PUAS.w / 2 && Math.abs((e.body ? e.body.bottom : e.y) - a.y - pu.y) < PUAS.h / 2) { pu.ult = now; try { S.damageEnemy(e, 1, a.x + pu.x, a.y + pu.y); } catch (er) {} } });
       });
       // PUZZLE 5: las baldosas
+      // (04/12, nota 7 de notas (17): "haz que tengamos que terminar esta secuencia, y que no podamos usar el dash para eso")
+      // hay que pisar las dos buenas en orden (la de abajo y después la de arriba); sin eso, al pasar del otro lado las runas te
+      // devuelven al principio. El dash no anda sobre las baldosas (ck_notas_17.js, que va al final).
       if (!F.bal && q.x > BAL.x0 && q.x < BAL.x1 && q.y > BAL.y0 && q.y < BAL.y1) {
         const col = Math.min(3, Math.floor((q.x - BAL.x0) / ((BAL.x1 - BAL.x0) / 4))), fil = Math.min(1, Math.floor((q.y - BAL.y0) / ((BAL.y1 - BAL.y0) / 2)));
         const i = fil * 4 + col, b = M.bal[i];
-        if (BAL.seguras.indexOf(i) >= 0) { if (b.rs.alpha < 0.5) { b.rs.setAlpha(0.9); son('magic_cast', 0.3, { rate: 1.5 }); } }
-        else if (!b.hueco) caer(S, b);
+        if (BAL.seguras.indexOf(i) >= 0) {
+          if (i === BAL.seguras[0] && !M.balPaso) M.balPaso = 1;
+          if (i === BAL.seguras[1] && M.balPaso === 1) M.balPaso = 2;
+          if (b.rs.alpha < 0.5) { b.rs.setAlpha(0.9); son('ck_runa_pisa', 0.5) || son('heal', 0.3, { rate: 1.5 }); }
+        }
+        else if (!b.hueco) { M.balPaso = 0; caer(S, b); }
       }
-      if (!F.bal && q.y < BAL.y0 - 4 && q.x > BAL.x0 - 30 && q.x < BAL.x1 + 30 && q.y > 250) {
+      // (sólo si viene de las baldosas: el cuadro anterior estaba sobre ellas o justo abajo; no al aparecer en la sala)
+      const venia = M.balUlt !== undefined && M.balUlt >= BAL.y0 - 4 && M.balUlt <= BAL.y1 + 40;
+      if (!F.bal && venia && q.y < BAL.y0 - 4 && q.x > BAL.x0 - 30 && q.x < BAL.x1 + 30 && q.y > 250 && M.balPaso !== 2 && !M.balVuelve) {
+        M.balVuelve = 1; M.balPaso = 0;
+        son('ck_runa_rechazo', 0.7) || son('door_locked', 0.6);
+        S.cameras.main.flash(180, 255, 80, 60);
+        texto(S, S.player.x, S.player.y - 56, 'Las runas te devuelven: hay que pisar el camino', 0xfca5a5);
+        M.bal.forEach(b => S.tweens.add({ targets: b.rs, alpha: 0, duration: 300 }));
+        S.tweens.add({ targets: S.player, alpha: 0.3, duration: 160, yoyo: true });
+        S.time.delayedCall(200, () => { teleport(S, a, VUELTA_BAL); M.balVuelve = 0; });
+      }
+      if (!F.bal && q.y < BAL.y0 - 4 && q.x > BAL.x0 - 30 && q.x < BAL.x1 + 30 && q.y > 250 && M.balPaso === 2) {
         F.bal = 1; guardar(S);
         son('quest_done', 0.7) || son('magic_cast', 0.6);
         M.bal.forEach(b => S.tweens.add({ targets: b.rs, alpha: BAL.seguras.indexOf(b.i) >= 0 ? 0.5 : 0, duration: 400 }));
         texto(S, S.player.x, S.player.y - 56, 'Pasaste las baldosas: el camino queda firme', 0xfde68a);
         S.time.delayedCall(1500, () => { if (aqui(S) && M.elia) nota('Elia está viva, encerrada en la jaula del altar, delante del Sello'); });
       }
+      M.balUlt = q.y;
       M.bal.forEach(b => { if (b.hueco && now > b.hasta) { const h = b.hueco; b.hueco = null; S.tweens.add({ targets: h, alpha: 0, duration: 300, onComplete: () => h.destroy() }); } });
       // la reja de huesos: si se cargó la partida con los dos rotos
       if (!window.CK_MZ_RUNAS && F.obelisco_1 && F.obelisco_2 && M.col.huesos && !M.abriendo) { M.abriendo = 1; abrirHuesos(S, false); }

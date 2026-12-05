@@ -28,6 +28,9 @@
      centro; la cara de adentro de la tapa es la primera página. Antes aparecía de golpe con un rebote.
    - LAS HOJAS: al pasar, la hoja lleva la página que se va de un lado y la que llega del otro (antes era una hoja en blanco,
      la página nueva ya estaba puesta abajo y TODO el libro volvía a aparecer transparente en cada vuelta: el glitch). */
+/* (04/12, v7) las notas y los libros ya no van al piso: los pone arriba de un mueble, o adentro de algo que se rompe,
+   ck_notas_lugar.js. Acá sólo cambia que la nota de la Casa de la Peste ("Una carta en la mesa servida") no sale del cofre
+   del lugar: queda en la mesa (enMesa). */
 /* (02/12, v6, pedido: "la animación de los libros al abrirlos está bugueada, no se abren con naturalidad, igual que las
    notas, se despliegan raro"): había DOS animaciones de entrada una encima de la otra: ésta y la de ck_lecturas_anim.js (la
    del 24/11), que le ponía al libro su propia tapa y su propio vuelo desde el héroe, y a la nota su propio desenrollado; las
@@ -357,9 +360,11 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
 
   // ================================================================== notas en los cofres
   const R = () => window.CK_ROMPIBLES;
+  // (04/12, v7) la nota de estos lugares va en su mueble aunque haya cofre ("Una carta en la mesa servida": ck_notas_lugar.js)
+  const enMesa = z => !!(window.CK_NOTAS_LUGAR && CK_NOTAS_LUGAR.enMesa(z));
   const notaParaCofre = (S, zona) => {
     const s = st(S), f = fl(s), leidas = f.notas || {}, lect = f.lecturas || {};
-    if (NM() && NM().NOTAS[zona] && !leidas[zona]) return { x: notaDeLugar(zona), lugar: zona };
+    if (NM() && NM().NOTAS[zona] && !leidas[zona] && !enMesa(zona)) return { x: notaDeLugar(zona), lugar: zona };
     const n = NOTAS_COFRE.find(n => !lect[n.id]);
     return n ? { x: TODOS[n.id] } : null;
   };
@@ -487,7 +492,7 @@ body:has(#ck-lector.on) #ck-ayuda, body:has(#ck-lector.on) #ck-nota, body:has(#c
     try {
       // las notas del lugar que todavía tiene cofres cerrados no van al piso: salen del cofre
       const n = this._ckNota, Rr = R();
-      if (n && Rr && Rr.COFRES[n.zona] && (this._ckRomp || []).some(o => o.cofre && !o.abierto)) {
+      if (n && Rr && Rr.COFRES[n.zona] && !enMesa(n.zona) && (this._ckRomp || []).some(o => o.cofre && !o.abierto)) {
         [n.sp, n.brillo].forEach(o => o && o.active && o.destroy()); if (n.ev) n.ev.remove(); this._ckNota = null;
       }
       revisarCofres(this); revisarHistoria(this); guardarLeidos(this);

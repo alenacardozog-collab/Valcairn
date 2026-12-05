@@ -13,13 +13,13 @@
 
   <!-- Phaser 3 CDN -->
   <!-- (24/11) versión para publicar: sin las herramientas de prueba ni de desarrollo (ck_publicar.js) y con Phaser de la carpeta (anda sin internet) -->
-  <script src="js/core/ck_publicar.js?v=1"></script>
+  <script src="js/core/ck_publicar.js?v=4"></script>
   <script src="js/phaser.min.js"></script>
 
   <!-- Custom Styles (CastleKnight Theme) -->
   <link rel="stylesheet" href="styles.css?v=7.1">
   <!-- UI skin cut from assets/UI/fantasyUI.png (overrides only) -->
-  <link rel="stylesheet" href="ui-theme.css?v=3.3">
+  <link rel="stylesheet" href="ui-theme.css?v=3.4">
   <!-- (11/11) sólo el juego en la pantalla desde el primer instante, sin la página ni el marco alrededor (ck_solo_juego.js; ?pagina=1 = la página de antes) -->
   <script>if (!/[?&]pagina=1/.test(location.search)) document.documentElement.classList.add('ck-solo-pre');</script>
   <style id="ck-solo-pre">
@@ -33,13 +33,34 @@
   <!-- (11/11) la portada vieja no se ve nunca: mientras cargan los archivos (en un celular tarda), la pantalla queda negra con
        un rombo dorado que late (29/11: ahora un caballero a caballo que galopa, abajo a la derecha); la portada aparece recién cuando está la nueva (al terminar de cargar todo). Antes se veía
        primero el video y el título viejos, con la letra de antes, y después se cambiaban por los nuevos. -->
+  <!-- (03/12) antes de todo, la presentación: "En colaboración con" y el logo de Image Campus sobre negro (#ck-presenta, al
+       principio del body); después el caballero galopando mientras carga; el menú recién cuando está todo, con su música
+       (lo decide js/core/ck_presentacion.js). Probando un mapa desde el editor (?ck_zona=), con ?pruebas=1 o ?sinpres=1 no sale el logo. -->
   <script>
     (function () {
-      var h = document.documentElement, listo = function () { h.classList.add('ck-lista'); };
-      addEventListener('load', function () { setTimeout(listo, 250); });
-      setTimeout(listo, 45000);   // seguro: si algo no termina de cargar, se muestra igual
+      var h = document.documentElement, todo = function () { h.classList.add('ck-pres-fin', 'ck-lista', 'ck-titulo'); };
+      try { if (/[?&](ck_zona|pruebas|sinpres)=/.test(location.search) || window.top !== window) h.classList.add('ck-pres-fin', 'ck-pres-rapido', 'ck-titulo'); } catch (e) {}
+      setTimeout(todo, 60000);   // seguro: si algo no termina de cargar, se muestra igual
     })();
   </script>
+  <style id="ck-presenta-css">
+    #ck-presenta { position: fixed; inset: 0; z-index: 2147483640; background: #000; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: clamp(14px, 2.6vh, 28px); pointer-events: none; opacity: 0; animation: ckPres 6.6s ease-in-out forwards; }
+    #ck-presenta span { font: 400 clamp(11px, 1.25vw, 15px)/1 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; letter-spacing: .42em;
+      padding-left: .42em; text-transform: uppercase; color: rgba(255, 255, 255, .66); animation: ckPresTxt 6.6s ease-out both; }
+    #ck-presenta img { width: min(31vw, 54vh, 420px); height: auto; animation: ckPresLogo 6.6s cubic-bezier(.2, .7, .2, 1) both; }
+    @keyframes ckPres { 0% { opacity: 0; } 12% { opacity: 1; } 87% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes ckPresTxt { 0%, 4% { opacity: 0; transform: translateY(4px); } 16%, 100% { opacity: 1; transform: none; } }
+    @keyframes ckPresLogo { 0% { transform: scale(.975); } 100% { transform: scale(1.015); } }
+    html.ck-pres-fin #ck-presenta { display: none; }
+    html:not(.ck-pres-fin) body::after { visibility: hidden; }   /* el caballo, después del logo */
+    @media (prefers-reduced-motion: reduce) { #ck-presenta span, #ck-presenta img { animation: none; } }
+    /* (03/12) la portada (las letras que caen, el brillo, "Presioná cualquier botón") espera quieta detrás del negro y arranca
+       con el fundido al título (ck_presentacion.js pone html.ck-titulo); antes ya había terminado cuando se veía */
+    html:not(.ck-titulo) #start-menu-overlay, html:not(.ck-titulo) #start-menu-overlay * { animation-play-state: paused !important; }
+    #ck-fundido { position: fixed; inset: 0; z-index: 2147483645; background: #000; pointer-events: none; opacity: 1; transition: opacity 1.4s ease-in-out; }
+    #ck-fundido.va { opacity: 0; }
+  </style>
   <style id="ck-cargando-pre">
     html:not(.ck-lista) #start-menu-overlay { background: #000 !important; }
     html:not(.ck-lista) #start-menu-overlay > * { visibility: hidden !important; }
@@ -54,6 +75,7 @@
   </style>
 </head>
 <body>
+  <div id="ck-presenta" aria-hidden="true"><span>En colaboración con</span><img src="assets/UI/image_campus.png" alt="Image Campus"></div>
 
   <!-- Header Navigation (Rustic Timber Beam) -->
   <header class="header-bar">
@@ -191,8 +213,8 @@
     
     <!-- Start Menu Overlay (Intro Video & Golden CastleKnight Title) -->
     <div id="start-menu-overlay" class="start-menu-overlay">
-      <video id="intro-video" class="intro-bg-video" autoplay loop muted playsinline preload="auto" poster="assets/intro/portadaIntro.png">
-        <source src="assets/intro/videointro_clean.mp4?v=2" type="video/mp4">
+      <video id="intro-video" class="intro-bg-video" autoplay loop muted playsinline preload="auto" poster="assets/intro/portada_atardecer.jpg?v=2">
+        <source src="assets/intro/videointro_atardecer.mp4?v=2" type="video/mp4">
       </video>
       <div class="start-menu-vignette"></div>
       <!-- living layers over the video: fog, lantern glow, fireflies -->
@@ -976,7 +998,8 @@
   <script src="js/maps/data/studio_data.js?v=1.0"></script>
 
   <!-- 3) Core systems and constants -->
-  <script src="js/core/audio.js?v=11.0"></script>
+  <script src="js/core/audio.js?v=11.1"></script>
+  <script src="js/core/ck_presentacion.js?v=2"></script>
   <script src="js/core/keybinds.js?v=11.0"></script>
   <script src="js/core/zone_music.js?v=1.0"></script>
   <script src="js/config/map_catalog.js?v=11.0"></script>
@@ -1030,7 +1053,7 @@
   <script src="js/core/ck_camino.js?v=3"></script>
   <script src="js/core/ck_camino_prof.js?v=2"></script>
   <script src="js/core/ck_historia.js?v=4"></script>
-  <script src="js/core/ck_partidas.js?v=8"></script>
+  <script src="js/core/ck_partidas.js?v=9"></script>
   <script src="js/core/ck_minimapa.js?v=7"></script>
   <script src="js/core/ck_luz.js?v=4"></script>
   <script src="js/core/ck_clima.js?v=3"></script>
@@ -1063,7 +1086,7 @@
   <!-- Carteles de ayuda de una sola vez (moverse, pelear, poción, tiendas, mapa). Borrar esta línea los saca. -->
   <script src="js/core/ck_ayudas.js?v=3"></script>
   <!-- Cierre del Capítulo 1: resumen, créditos y adelanto del Capítulo 2. Borrar esta línea lo saca. -->
-  <script src="js/core/ck_fin_capitulo.js?v=3"></script>
+  <script src="js/core/ck_fin_capitulo.js?v=4"></script>
   <!-- Voces propias de Eloy, Ruy y Varek. Borrar esta línea les devuelve la voz genérica. -->
   <script src="js/core/ck_voces_nuevas.js?v=1"></script>
   <!-- (15/11) Voces por raza: orcos más graves, demonios tenebrosos, Urso gruñendo, fantasmas con eco. Borrar esta línea lo saca. -->
@@ -1127,7 +1150,7 @@
   <script src="js/core/ck_frontera_animada.js?v=2"></script>
   <!-- Barra del héroe y habilidades equipables (03/11): íconos de PixelLab, marcos del color de cada héroe, vida y maná juntos, ranuras Q E R F. Borrar estas tres líneas vuelve a lo anterior (antes, las dos del Oso). -->
   <script src="js/core/ck_hud_heroe_arte.js?v=2"></script>
-  <script src="js/core/ck_habilidades_equipo.js?v=3"></script>
+  <script src="js/core/ck_habilidades_equipo.js?v=4"></script>
   <script src="js/core/ck_hud_heroe.js?v=2"></script>
   <!-- barra con el modelo de cada héroe y retrato vivo (03/11); borrar estas 2 líneas vuelve a la barra anterior -->
   <script src="js/core/ck_hud_tema_arte.js?v=1"></script>
@@ -1152,9 +1175,9 @@
   <script src="js/core/ck_pixelfx.js?v=6"></script>
   <!-- (23/11) arte del Capítulo 3 rehecho: portal, columna, carga y runas de pixelfx con la paleta del infierno, y los mercenarios de Gaspar como enemigos. Va antes de ck_vfx.js. -->
   <script src="js/core/ck_capitulo3_arte.js?v=1"></script>
-  <script src="js/core/ck_vfx.js?v=3"></script>
+  <script src="js/core/ck_vfx.js?v=4"></script>
   <script src="js/core/ck_ondas.js?v=1"></script>
-  <script src="js/core/ck_estados.js?v=3"></script>
+  <script src="js/core/ck_estados.js?v=4"></script>
   <!-- sonidos de habilidades, ultis, estados y regiones (ElevenLabs, 03/11); borrar estas 2 líneas los saca -->
   <script src="js/core/ck_sonidos_hab_arte.js?v=2"></script>
   <script src="js/core/ck_sonidos_hab.js?v=1"></script>
@@ -1182,7 +1205,7 @@
   <script src="js/core/ck_vida_fina.js?v=1"></script>
   <!-- dificultad elegible en Opciones y mando (07/11); borrar cada línea lo saca -->
   <script src="js/core/ck_dificultad.js?v=1"></script>
-  <script src="js/core/ck_gamepad.js?v=2"></script>
+  <script src="js/core/ck_gamepad.js?v=4"></script>
   <!-- (11/11) modo celular horizontal: palanca, botones táctiles y "girá el celular" (borrar esta línea lo saca) -->
   <script src="js/core/ck_movil.js?v=3"></script>
   <!-- (11/11) sólo el juego en la pantalla: sin cabecera, sin barra de teclas ni marco; pantalla completa con el primer clic (?pagina=1 muestra la página de antes; borrar esta línea vuelve a la de antes) -->
@@ -1211,8 +1234,10 @@
   <!-- fondos de las pantallas de carga (08/11): imágenes de Flow en píxel y su animación por código. Borrar estas dos líneas vuelve a la pantalla oscura -->
   <script src="js/core/ck_fondo_vivo.js?v=1"></script>
   <script src="js/core/ck_pantalla_carga_arte.js?v=1"></script>
+  <!-- (03/12) las 14 pantallas de carga que faltaban (Flow), con un movimiento suave (acercar, alejar o paneo). Va después de ck_pantalla_carga_arte.js. -->
+  <script src="js/core/ck_pantalla_carga_arte2.js?v=1"></script>
   <script src="js/core/ck_carga_videos.js?v=2"></script>
-  <script src="js/core/ck_pantalla_carga.js?v=7"></script>
+  <script src="js/core/ck_pantalla_carga.js?v=9"></script>
   <script src="js/core/ck_monolito_arte.js?v=3"></script>
   <script src="js/core/ck_monolito.js?v=4"></script>
   <!-- (09/11) Campos del Roble: en el camino del oeste de la aldea a Brumavieja, con vida y pistas. Borrar la línea vuelve el camino directo a las ruinas -->
@@ -1231,7 +1256,7 @@
   <!-- El héroe no queda escondido detrás del HUD: la pieza que lo tapa se vuelve casi transparente. Borrar esta línea lo saca. -->
   <script src="js/core/ck_hud_detras.js?v=3"></script>
   <!-- Portada: título animado, "Presioná cualquier botón" bien visible (también con joystick) y recién ahí el menú. Borrar esta línea lo deshace. -->
-  <script src="js/core/ck_portada.js?v=8"></script>
+  <script src="js/core/ck_portada.js?v=9"></script>
   <!-- (10/11) Dash más corto (unos 90 px en vez de 150). Borrar esta línea lo deja como antes. -->
   <script src="js/core/ck_dash_corto.js?v=1"></script>
   <!-- (10/11) Monedas de bronce, plata y oro (100 = 1 de la siguiente) y mejores premios en los lugares difíciles. Borrar esta línea lo deshace. -->
@@ -1255,7 +1280,7 @@
   <!-- (12/11) Peso del golpe: flechas, bolas de fuego y habilidades también frenan un instante; el golpe que voltea a un jefe pesa más. Borrar esta línea lo saca. -->
   <script src="js/core/ck_peso_golpe.js?v=2"></script>
   <!-- (12/11) Punto de control antes de cada jefe: si caés en la pelea, "Reintentar" vuelve a empezarla. Borrar esta línea deja la caída de siempre. -->
-  <script src="js/core/ck_reintentar.js?v=3"></script>
+  <script src="js/core/ck_reintentar.js?v=6"></script>
   <!-- (12/11) Logros: jefes, cantidad de bestias y hallazgos; cartel al ganarlos y solapa "Logros" en el mapa (M, tecla 4). Borrar esta línea los saca. -->
   <script src="js/core/ck_logros.js?v=3"></script>
   <!-- (12/11) Ataques especiales: Garra Negra aúlla (te ralentiza), salta y tira zarpazos dobles; el oso, el gran esqueleto y el orco de élite tienen el suyo. Borrar esta línea los saca. -->
@@ -1297,7 +1322,7 @@
   <script src="js/core/ck_diario.js?v=2"></script>
   <script src="js/core/ck_textos.js?v=1"></script>
   <script src="js/core/ck_marcas_mision.js?v=1"></script>
-  <script src="js/core/ck_lecturas.js?v=6"></script>
+  <script src="js/core/ck_lecturas.js?v=7"></script>
   <!-- (23/11) Brumavieja y el Cementerio Real rehechos: los muertos de la capilla, el diario de Varek, el Gran Esqueleto al salir, el puzzle de los cuatro reyes, el Nigromante en el círculo y el cristal verde para juntar (notas 33 a 35). Va después de ck_lecturas.js. Borrar la línea deja el capítulo como antes. -->
   <!-- (23/11) el Cementerio Real: la luz del círculo grabado del piso y las cuatro reliquias de los reyes (lo usa ck_brumavieja_historia.js v3). -->
   <script src="js/core/ck_cementerio_arte.js?v=1"></script>
@@ -1319,7 +1344,7 @@
   <script src="js/core/ck_bestias_chibi_arte.js?v=4"></script>
   <script src="js/core/ck_bestias_chibi.js?v=6"></script>
   <!-- (10/11) personajes más grandes en los mapas del Taller (el pie queda igual). Borrar esta línea lo saca -->
-  <script src="js/core/ck_escala_mapas.js?v=12"></script>
+  <script src="js/core/ck_escala_mapas.js?v=14"></script>
   <!-- (15/11) Hombres oso y Garra Negra un 20 % más grandes (Urso, en ck_heroe_oso.js). Borrar la línea lo saca. -->
   <script src="js/core/ck_osos_grandes.js?v=1"></script>
   <!-- (10/11) música que sigue el momento: temas por lugar y capa de batalla (tambores orcos). Borrar esta línea lo saca -->
@@ -1356,9 +1381,9 @@
   <script src="js/core/ck_capitulo3.js?v=15"></script>
   <script src="js/core/ck_cierre_cap2.js?v=2"></script>
   <!-- (13/11) el reino se corrompe: grietas, demonios que persiguen a la gente, humo y meteoritos, sólo donde hay caos. Borrar esta línea lo saca. -->
-  <script src="js/core/ck_infierno_vivo.js?v=3"></script>
+  <script src="js/core/ck_infierno_vivo.js?v=4"></script>
   <script src="js/core/ck_mazmorra_sello_arte.js?v=1"></script>
-  <script src="js/core/ck_mazmorra_sello.js?v=6"></script>
+  <script src="js/core/ck_mazmorra_sello.js?v=7"></script>
   <script src="js/core/ck_barras.js?v=2"></script>
   <!-- (13/11) pies de las piezas: el choque de cada objeto sale de su dibujo (lo que la máscara del mapa dejó pisable); QUITAR/PONER choques por mapa. Va después de todos los mapas; borrar la línea lo saca -->
   <script src="js/core/ck_pies_piezas.js?v=5"></script>
@@ -1369,7 +1394,7 @@
        Gran Esqueleto más fuerte, el este del Bosque sin bestias, la grieta del Sendero rellena y nadie sale de la arena del Coliseo -->
   <script src="js/core/ck_notas_arreglos_3.js?v=1"></script>
   <!-- (23/11) notas del 23/11, tanda 9a: en las escenas nadie ataca, una sola Aby, el arco del patio al Patio de Armas, Pipo en el salón y en la aldea, la grieta del Sendero con las escaleras abiertas. Borrar la línea lo saca. -->
-  <script src="js/core/ck_notas_arreglos_4.js?v=2"></script>
+  <script src="js/core/ck_notas_arreglos_4.js?v=3"></script>
   <!-- (23/11) notas del 23/11, tanda 11a: el cartel de guardado a la biblioteca, el puente alzado en el Capítulo 3, Fauces en el cruce del Camino, sin la gente del fogón de abajo del Bosque. Borrar la línea lo saca. -->
   <script src="js/core/ck_notas_arreglos_5.js?v=1"></script>
   <!-- (23/11) Cementerio Real y Fortaleza Orca rehechos desde 4 capas de Flow (piso, muros en tramos, objetos enteros): saca los arreglos viejos de esos dos mapas. Borrar la línea los vuelve (no calzan con los dibujos nuevos). -->
@@ -1387,9 +1412,9 @@
   <!-- (14/11) la Mazmorra del Sello, final: llegada por el portal, las siete runas del portón, la espada de la fragua, el diablillo de fuego, los gólems, el brujo y el demonio (notas 131, 134, 137, 140 y 142). Borrar estas tres líneas lo saca. -->
   <script src="js/core/ck_mazmorra_final_arte.js?v=1"></script>
   <script src="js/core/ck_mazmorra_runas.js?v=4"></script>
-  <script src="js/core/ck_mazmorra_final.js?v=6"></script>
+  <script src="js/core/ck_mazmorra_final.js?v=7"></script>
   <!-- (23/11) la pelea con Azrath en el Abismo: una isla de roca en un mar de lava (nota 1). Borrar la línea: se pelea en la sala del Sello. -->
-  <script src="js/core/ck_mazmorra_lava.js?v=2"></script>
+  <script src="js/core/ck_mazmorra_lava.js?v=3"></script>
   <!-- (24/11) Azrath en el Abismo: el fuego de pixelfx y las tres partes de la pelea (el abismo despierta con los corazones de lava, y la furia). Borrar la línea deja la pelea como antes. -->
   <script src="js/core/ck_azrath_abismo.js?v=3"></script>
   <!-- (25/11) arte nuevo de las notas del 25/11: el retrato de Azrath más imponente y el viejo rey de mendigo (PixelLab). Borrar la línea vuelve a los de antes. -->
@@ -1397,15 +1422,15 @@
   <script src="js/core/ck_reino_criaturas_arte.js?v=1"></script>
   <script src="js/core/ck_reino_criaturas.js?v=4"></script>
   <!-- (23/11) Capítulo 3, segunda parte: el castillo infestado, Sir Gaspar, el Rey y el cristal, el ritual de Eloy en la biblioteca → la Mazmorra. Borrar la línea deja el castillo cerrado al final del reino. -->
-  <script src="js/core/ck_capitulo3_castillo.js?v=5"></script>
+  <script src="js/core/ck_capitulo3_castillo.js?v=7"></script>
   <script src="js/core/ck_muro_video_arte.js?v=1"></script>
-  <script src="js/core/ck_castillo_guerra.js?v=3"></script>
+  <script src="js/core/ck_castillo_guerra.js?v=4"></script>
   <!-- (23/11) notas del 23/11, tanda 11c: en el Camino del Capítulo 3 todos los soldados pelean (y tres caballeros negros frente al portón); en el patio del castillo infestado los lanceros de la escalinata ayudan y la gente corre a esconderse. Borrar la línea lo saca. -->
   <script src="js/core/ck_notas_arreglos_6.js?v=1"></script>
   <!-- (24/11) el final del juego: la vuelta con Elia, el juicio del Rey, el epílogo y la pantalla de FIN (después se sigue jugando). Borrar la línea lo saca. -->
-  <script src="js/core/ck_final.js?v=7"></script>
+  <script src="js/core/ck_final.js?v=10"></script>
   <!-- (24/11) el FIN, los créditos con la canción final (y el fondo animado en loop: assets/creditos/fondo_creditos.webm, .mp4, .webp o .gif) y el resumen de lo que se hizo. Sin esta línea, el cartel de FIN de antes. -->
-  <script src="js/core/ck_final_creditos.js?v=4"></script>
+  <script src="js/core/ck_final_creditos.js?v=11"></script>
   <!-- (24/11) el reino en paz después del FIN: el viejo rey de mendigo, los pasos a la frontera orca y al Bosque Embrujado cerrados, criaturas comunes en los senderos. -->
   <script src="js/core/ck_reino_en_paz.js?v=2"></script>
   <!-- (24/11) el medallón de Gorak y el hombre lobo: de Bruno herido a Gorak, con los dos caminos (el medallón o la fuerza). Borrar la línea lo saca. -->
@@ -1420,21 +1445,21 @@
   <!-- (24/11) notas del 24/11, tanda 12c: la Fortaleza Orca (el contingente de jinetes y huargos, la escalera cerrada hasta limpiarlo) y el Sendero Orco (lo que vuela pasa sobre la grieta; se cruza por el puente y las escaleras). Borrar la línea lo saca. -->
   <script src="js/core/ck_notas_arreglos_9.js?v=1"></script>
   <!-- (24/11) notas del 24/11, tanda 12d: la Fosa (la luz de la salida), Urso en el bando y el Libro de Héroes con el Maestre Eloy, los retratos de los héroes al hablar, el tema de Garra Negra y el Claro (sin orcos que vuelvan, más bestias). Borrar la línea lo saca. -->
-  <script src="js/core/ck_notas_arreglos_10.js?v=3"></script>
+  <script src="js/core/ck_notas_arreglos_10.js?v=4"></script>
   <!-- (24/11) las cuatro reliquias de los reyes, escondidas en el Bosque Embrujado, y el aura del Nigromante (nota 50 de notas_para_corregir (7).json). Va con ck_brumavieja_historia.js v5; borrar la línea deja todo como antes. -->
   <script src="js/core/ck_reliquias_bosque.js?v=2"></script>
   <!-- (24/11) el Maestre Eloy con su hábito de monje y la barba apenas azulada, como su retrato (Don Anselmo sigue igual). -->
   <script src="js/core/ck_eloy_monje.js?v=2"></script>
   <!-- (25/11) notas del 25/11, tanda 14: Gorak con su piel rojo anaranjado y los arreglos nuevos de esa tanda (el resto, en su propio archivo). Borrar la línea lo saca. -->
-  <script src="js/core/ck_notas_arreglos_11.js?v=3"></script>
+  <script src="js/core/ck_notas_arreglos_11.js?v=4"></script>
   <!-- (25/11) notas del 25/11, tanda 14d: un seguro para que Reintentar no deje la pantalla en negro (efectos que se rearman al volver a entrar al mismo mapa). Borrar la línea lo saca. -->
   <script src="js/core/ck_notas_arreglos_12.js?v=1"></script>
   <!-- (24/11) la animación de tomar una nota (vuela desde el héroe y se desenrolla, cae el sello) o un libro (llega cerrado y se abre la tapa). -->
   <script src="js/core/ck_lecturas_anim.js?v=2"></script>
   <!-- (25/11) la vida de las escenas: la música según el momento (villanos, tristeza, triunfo, misterio, tensión), golpes de efecto, pasos y más diálogo con chistes e intimidación. Borrar la línea deja las escenas como antes. -->
-  <script src="js/core/ck_escenas_vida.js?v=3"></script>
+  <script src="js/core/ck_escenas_vida.js?v=4"></script>
   <!-- (21/11) Habilidades nuevas de los jefes con pixelfx (manos, espinas, rayos, estallido, estrellas, aliento, siega, pisotón). Borrar la línea las saca. -->
-  <script src="js/core/ck_jefes_pixelfx.js?v=7"></script>
+  <script src="js/core/ck_jefes_pixelfx.js?v=8"></script>
   <!-- (21/11) Editor de habilidades (F6 en la práctica): escenario con el personaje y la habilidad para verla y editarla ahí, en vivo; jefes, héroes, proyectiles y efectos; exportar ajustes_habilidades.json. Borrar la línea lo saca. -->
   <!-- (21/11) Horos: el báculo brilla del color de cada hechizo, sin esquirlas ni bola de fuego en su hoja, y tres soles y tormenta se cargan 1 s. Borrar la línea lo saca. -->
   <script src="js/core/ck_horos_baculo.js?v=2"></script>
@@ -1449,7 +1474,7 @@
   <script src="js/core/ck_grietas.js?v=1"></script>
   <script src="js/core/ck_pruebas_nuevas.js?v=2"></script>
   <!-- (22/11) PRUEBAS (F4): MISIONES Y EVENTOS, para probar un momento de la historia con su cinemática (partida de prueba, no se guarda). Borrar la línea lo saca. -->
-  <script src="js/core/ck_pruebas_eventos.js?v=17"></script>
+  <script src="js/core/ck_pruebas_eventos.js?v=18"></script>
   <!-- (22/11) Tótems de piedra: la partida se guarda ahí (T), con un baúl de pociones y elixires compartido entre tótems. Borrar la línea los saca (y la partida se vuelve a guardar sola). -->
   <script src="js/core/ck_totems.js?v=4"></script>
   <!-- (22/11) Sonido de los jefes, imponente: sonidos nuevos de ElevenLabs nivelados, estruendos y retumbes, gruñidos, furia, muerte y el leitmotiv más fuerte en la pelea. Borrar las dos líneas deja los de antes. -->
@@ -1463,7 +1488,7 @@
   <script src="js/core/ck_editor_habilidades.js?v=12"></script>
   <!-- (13/11) notas para corregir: N (o ✎ NOTA en la práctica) congela el juego, se marca con trazos lo que está mal y se escribe la nota; quedan con el mapa y las coordenadas. Borrar la línea lo saca -->
   <script src="js/core/ck_notas_prueba.js?v=1"></script>
-  <script src="js/core/ck_notas_limpieza.js?v=12"></script>
+  <script src="js/core/ck_notas_limpieza.js?v=13"></script>
   <!-- (11/11) cargas medidas por mapa: la pantalla de carga y el fundido duran lo que tarda cada mapa en armarse -->
   <script src="js/core/ck_carga_medida.js?v=1"></script>
   <!-- (11/11) salidas a la aldea en su lugar: al salir de cada sitio se aparece en su puerta o su camino -->
@@ -1471,7 +1496,7 @@
   <!-- (11/11) arranque limpio: telón negro al empezar o continuar hasta que el juego está donde tiene que estar -->
   <script src="js/core/ck_arranque.js?v=1"></script>
   <!-- (11/11) foley de las cinemáticas: pasos de los que caminan, pop de los globos, roce de ropa -->
-  <script src="js/core/ck_foley.js?v=2"></script>
+  <script src="js/core/ck_foley.js?v=3"></script>
   <!-- (11/11) camas: pagar, dormir, guardar y esperar hasta una hora, con el reloj de sol en números romanos -->
   <script src="js/core/ck_camas.js?v=2"></script>
   <!-- (11/11) taberna: sin la mesa del cuarto y sin el fogón del medio (la luz queda igual) -->
@@ -1491,7 +1516,7 @@
   <!-- (29/11) los caballeros negros de Sir Gaspar andan por la aldea y maltratan a los aldeanos (y al héroe, si les habla) -->
   <script src="js/core/ck_mercenarios_negros.js?v=1"></script>
   <!-- (29/11) notas del 29/11 (notas_para_corregir (9).json): Ruy en su fogata, sin palomas pintadas, el tocón que se rompe, los Campos cerrados al principio, sin charcos, la roca del Camino y sin retirada en la batalla -->
-  <script src="js/core/ck_notas_arreglos_13.js?v=2"></script>
+  <script src="js/core/ck_notas_arreglos_13.js?v=3"></script>
   <!-- (29/11) el Libro de Héroes en el atril de la Biblioteca: cambiar de héroe, con los que ya se sumaron (su misión hecha) -->
   <script src="js/core/ck_libro_heroes.js?v=1"></script>
   <!-- (29/11) los que rezan en la capilla de Brumavieja: tres acertijos y el Códice de las Brumas -->
@@ -1500,7 +1525,7 @@
   <script src="js/core/ck_entre_capitulos.js?v=3"></script>
   <!-- (29/11) notas del 29/11 a la noche (notas_para_corregir (10).json) y los cierres de capítulo: pantalla negra con "Capítulo N", el héroe quieto en los carteles negros, el castillo del Camino (pasar por detrás, sin subirse) y las bestias de cada lugar tardan en volver -->
   <script src="js/core/ck_notas_arreglos_14.js?v=1"></script>
-  <script src="js/core/ck_notas_arreglos_15.js?v=1"></script>
+  <script src="js/core/ck_notas_arreglos_15.js?v=2"></script>
   <!-- (30/11) Arreglos de notas_para_corregir (12).json y de la pasada final: los otros héroes no andan por el reino en el Capítulo 3, la gente y los bichos de las escenas a su tamaño de juego en cada mapa y el cartel "¡Nueva habilidad!" después de la escena. Borrar la línea lo saca. -->
   <script src="js/core/ck_notas_arreglos_16.js?v=1"></script>
   <!-- (30/11) Atmósferas sonoras por momento: la guerra del castillo, después de la pelea, el castillo sitiado, el reino en llamas, el ritual, la batalla, el campamento, la mazmorra, el abismo, el juicio, la fiesta y el reino en paz. Va al final. Borrar la línea vuelve a los ambientes de antes. -->
@@ -1511,6 +1536,25 @@
   <script src="js/core/ck_parada.js?v=1"></script>
   <!-- (02/12) Arreglos de notas_para_corregir (13).json: en el Capítulo 3 el sendero del oeste de la Aldea ya no tira a Brumavieja, el Jardín Real sin el jardinero y con más bichos, y la muralla queda para el final (las torres del patio, trancadas hasta limpiar lo demás). Borrar la línea deja todo como antes. -->
   <script src="js/core/ck_notas_arreglos_17.js?v=1"></script>
+  <script src="js/core/ck_notas_arreglos_18.js?v=1"></script>
+  <!-- (03/12) Arreglos de la prueba final antes de empaquetar: el dash toma hacia dónde se lanza antes de elegir la animación (de frente / de espaldas) y el teletransporte de Horos apunta hacia donde viaja -->
+  <script src="js/core/ck_prueba_final.js?v=1"></script>
+  <!-- (04/12) ajustes para la entrega: menos daño de los héroes en los primeros niveles, precios más altos (que no se compre todo a la primera) y sin el diario (TAB) -->
+  <script src="js/core/ck_ajustes_entrega.js?v=1"></script>
+  <!-- (04/12) las notas y los libros arriba de un mueble o adentro de algo que se rompe, no tirados en el piso -->
+  <script src="js/core/ck_notas_lugar.js?v=1"></script>
+  <!-- (04/12) las monedas con su color (bronce, plata, oro) y los tres recuadros de abajo -->
+  <script src="js/core/ck_monedas_color.js?v=1"></script>
+  <!-- (04/12) la línea de abajo del menú sin repetirse detrás de las ventanas, el aviso de los puntos de habilidad y la H, qué hace cada tecla (Opciones) y el héroe nuevo con tu nivel -->
+  <script src="js/core/ck_ajustes_0412.js?v=1"></script>
+  <!-- (04/12) Horos: el trueno ahora levanta el báculo, carga hasta 1 s con chispas que entran y sale de frente; cargado salta entre bestias (hasta 5). Los rayos de la Tormenta, de pixelfx y con más partículas -->
+  <script src="js/core/ck_horos_rayos.js?v=2"></script>
+  <!-- (04/12, noche) Horos: el meteoro con su llamado y el hielo que se junta antes de salir -->
+  <script src="js/core/ck_horos_poderes.js?v=1"></script>
+  <!-- (04/12, noche) balance: menos daño de los héroes (y de las habilidades de Horos), más recarga y costo en las fuertes, el árbol parejo -->
+  <script src="js/core/ck_balance_0412.js?v=1"></script>
+  <!-- (04/12) notas 17: los sonidos que no sonaban, el foley de respaldo, la música sin pisarse, el Abismo, Malakar rojo, las baldosas sin dash y los restos de la batalla en el Camino -->
+  <script src="js/core/ck_notas_17.js?v=1"></script>
   <script src="js/game.js?v=11.1"></script>
   <!-- (23/11) la relación de aspecto: el ancho del juego se acomoda a la ventana (16:9 sin franjas negras) y queda centrado. Va después de game.js. -->
   <script src="js/core/ck_aspecto.js?v=1"></script>

@@ -14,6 +14,8 @@
        Oso (ck_heroe_oso.js): su árbol entero vive acá también (Furia, Tierra, Bosque).
    - Íconos de PixelLab para todos los nodos (ck_hud_heroe_arte.js).
    Se guarda en story.hab.ranuras (y en la práctica, aparte). Borrar la línea de index.html deja todo como antes (R). */
+/* (04/12, v4) los rayos que caen con la Tormenta eléctrica los dibuja ck_horos_rayos.js (pixelfx, con chispas, brasas, humo y
+   quemadura) si está; si no, los de antes. */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_HABILIDADES) return;
   const P = MainGameScene.prototype;
@@ -102,6 +104,8 @@
     S.tweens.add({ targets: c, radius: r1, alpha: 0, duration: ms, onComplete: () => c.destroy() });
   };
   const rayoFx = (S, x, y) => {
+    // (04/12, v4) los rayos de la tormenta, de pixelfx y con partículas: ck_horos_rayos.js (si está)
+    if (window.CK_HOROS_RAYOS && CK_HOROS_RAYOS.rayoCielo) { try { CK_HOROS_RAYOS.rayoCielo(S, x, y); return; } catch (e) {} }
     const g = S.add.graphics().setDepth(Math.round(y) + 40).setBlendMode(1);
     let px = x + R(-10, 10), py = y - 220;
     g.lineStyle(3, 0xfff6b0, 1).beginPath().moveTo(px, py);

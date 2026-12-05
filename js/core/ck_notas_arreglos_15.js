@@ -1,6 +1,6 @@
 'use strict';
 /* Arreglos de las notas del 30/11 (notas_para_corregir (11).json), los que no tienen archivo propio (30/11):
-   - (7) LO QUE AGARRÁS, SOBRE LA CABEZA: "los ítems que tomemos y recojamos o tengamos saldrán sobre nuestra cabeza, no muy
+   - (7) LO QUE AGARRÁS, SOBRE LA CABEZA (v2, 04/12: el dueño lo quiso otra vez al costado derecho; ver AVISO_CABEZA): "los ítems que tomemos y recojamos o tengamos saldrán sobre nuestra cabeza, no muy
      alejados del sprite": el aviso de lo que se agarra (pociones, monedas, llaves, trofeos…) ya no sale abajo a la derecha de la
      pantalla: sale chiquito justo arriba de la cabeza del héroe y lo sigue. Los textos que otros archivos ponían "arriba del
      héroe" con distancias distintas (de 34 a 86 px, según el archivo) quedan pegados a la cabeza de verdad (la medida de
@@ -78,6 +78,10 @@
 #ck-recoge.ck15 .it { animation: ck15Sube .25s ease-out both !important; }`;
     document.head.append(x);
   };
+  // (v2, 04/12, pedido del dueño: "las monedas y la experiencia que ganamos salen encima del personaje; ponelas al costado
+  // derecho como estaba antes") el aviso vuelve a su lugar de ck_textos.js (abajo a la derecha). Poner true lo devuelve arriba
+  // de la cabeza.
+  const AVISO_CABEZA = false;
   const ponerAviso = S => {
     const c = document.getElementById('ck-recoge');
     if (!c || !S.player || !S.cameras) return;
@@ -318,7 +322,7 @@
     try {
       const S = this;
       if (!S.player || !S.player.active) return r;
-      ponerAviso(S);
+      if (AVISO_CABEZA) ponerAviso(S);
       letraInventario();
       batalla(S);
       if ((S._ck15T = (S._ck15T || 0) + 1) % 30 === 0) { sinBrunoArmas(S); bordeCamino(S); cambiaTema(S); }

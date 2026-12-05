@@ -1,9 +1,12 @@
 VALCAIRN  ·  v1.0
 =================
+Una historia de Alen Cardozo
 
 Cómo empezar
 ------------
-1. Abrí Valcairn.html con doble clic (mejor con Chrome o Edge). No hace falta internet ni instalar nada.
+1. Versión de Windows: instalá con Valcairn_Instalador_1.0.0.exe y abrí Valcairn desde el acceso directo
+   del escritorio (la V plateada). F11 (o Alt+Enter) cambia entre pantalla completa y ventana.
+   Versión web: abrí Valcairn.html con doble clic (mejor con Chrome o Edge). No hace falta internet ni instalar nada.
 2. En la portada apretá cualquier tecla, elegí CAMPAÑA, una ranura y tu héroe.
 3. La próxima vez, CONTINUAR sigue desde el último cartel de guardado.
 
@@ -19,12 +22,28 @@ Controles (se pueden cambiar en Opciones)
   Habilidades ........ H (el árbol); se usan con las teclas de la barra de abajo
   Pociones ........... las teclas que se ven abajo a la derecha
 
+Con mando (Xbox o PlayStation)
+------------------------------
+  Moverse ............ palanca izquierda (a fondo: correr)
+  Golpe .............. X  (en PlayStation, el cuadrado)
+  Golpe fuerte ....... Y  (triángulo)
+  Dash ............... A  (equis); al lado de alguien o de algo, hablar o usar
+  Bloquear ........... B  (círculo)
+  Habilidades ........ LB, RB, LT y RT (L1, R1, L2 y R2)
+  Cruceta ............ izquierda: poción · derecha: elixir · arriba: antorcha · abajo: reloj de sol
+  Mapa ............... Select (Back en Xbox): el mapa, los objetivos y el inventario;
+                       con el mapa abierto, Select, LB y RB cambian de solapa
+  Árbol .............. apretar la palanca derecha (R3)
+  Pausa .............. Start  (Select + Start: ver todos los controles)
+  En los menús, la palanca o la cruceta recorren, A elige y B vuelve.
+
 Guardar
 -------
 La partida se guarda en los carteles de guardado (la taberna, los campamentos y antes de cada jefe):
 acercate y apretá T. Ahí también se descansa y se pueden dejar pociones.
-Al terminar el juego se guarda sola.
+También se guarda sola antes de cada momento importante de la historia y al terminar el juego;
+si caés, podés volver a cualquiera de esos puntos.
 
-La partida queda guardada en el navegador de esta computadora.
+La partida queda guardada en esta computadora: la versión de Windows y la del navegador guardan cada una por su lado.
 
-Un juego de Valcairn. Hecho con el Taller de Valcairn y Phaser 3.
+Valcairn, una historia de Alen Cardozo. Hecho con Phaser 3.

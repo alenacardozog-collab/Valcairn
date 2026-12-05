@@ -18,6 +18,10 @@
    cuenta (window.CK_C3_VECINOS: salvo / muerto); los vecinos que llegan a una casa también le avisan.
    Todo hecho por código (sin arte nuevo) y con los sonidos que ya están. Va después de ck_capitulo3.js.
    Borrar su línea de index.html lo saca. */
+/* (04/12, nota 13 de notas_para_corregir (17), en el patio: "esta estela de fuego es un bug visual"): la estela del meteorito
+   era una tira de cuadrados grandes casi blancos, y si el estado de la zona cambiaba durante la caída quedaban quietos para
+   siempre. Ahora: dos brasas chicas y naranjas por cuadro que se apagan solas en 0,16-0,32 s (con tweens), y toda partícula
+   del archivo se borra sola al terminar su vida aunque nadie la mueva. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -86,7 +90,12 @@
     (S.campaignNPCs || []).forEach(n => { if (n._ckivOculto && n.sprite && n.sprite.active) { n.sprite.setVisible(true); n._ckivOculto = false; } });
     S._ckiv = null; S._c3CapaFija = undefined;
   };
-  const parte = (V, s, o) => V.parts.push(Object.assign({ s, t: 0, vx: 0, vy: 0 }, o));
+  // (04/12, nota 13) si el estado de la zona cambia en el medio (otro V), nadie mueve esas partículas y quedaban quietas para
+  // siempre (la "estela de fuego" de cuadrados fijos en el patio): cada una se borra sola, pase lo que pase
+  const parte = (V, s, o) => {
+    V.parts.push(Object.assign({ s, t: 0, vx: 0, vy: 0 }, o));
+    try { s.scene.time.delayedCall((o && o.vida || 1000) + 300, () => { if (s.active) s.destroy(); }); } catch (e) {}
+  };
 
   // ------------------------------------------------------------------ humo
   const viento = () => { try { const C = window.CK_CLIMA, v = C && C.C && C.C[C.actual()] ? C.C[C.actual()].viento : 10; return Math.max(-50, Math.min(50, v * 0.3 + 12)); } catch (e) { return 14; } };
@@ -122,13 +131,15 @@
           const x = x0 + (tx - x0) * m.t, y = y0 + (ty - 6 - y0) * m.t;
           roca.setPosition(x, y).setRotation(m.t * 9); aura.setPosition(x, y).setScale(0.75 + 0.12 * Math.sin(m.t * 40));
           sombra.setScale(0.3 + 1.1 * m.t).setAlpha(0.15 + 0.4 * m.t);
-          // la estela: brasas que quedan atrás y se apagan
-          for (let i = 0; i < 4; i++) {
-            const k = R(0, 1), c = S.add.image(x - (tx - x0) * 0.04 * k + R(-3, 3), y - (ty - y0) * 0.04 * k + R(-3, 3), 'ckiv_chispa').setDepth(27528)
-              .setBlendMode(Phaser.BlendModes.ADD).setTint(UNO([0xfff0b0, 0xffd27a, 0xff8a3a, 0xff5a1a])).setScale(R(2, 4.5));
-            parte(V, c, { vx: R(-15, 15), vy: R(-15, 15), vida: R(280, 560), a0: 1, encoge: true });
+          // la estela: brasas chicas que quedan atrás y se apagan rápido (nota 13: antes eran cuadrados grandes y casi blancos
+          // que formaban una tira; ahora una cola corta, naranja, que se achica)
+          if (S._ckiv !== V) return;
+          for (let i = 0; i < 2; i++) {
+            const k = R(0, 1), c = S.add.image(x - (tx - x0) * 0.03 * k + R(-2, 2), y - (ty - y0) * 0.03 * k + R(-2, 2), 'ckiv_chispa').setDepth(27528)
+              .setBlendMode(Phaser.BlendModes.ADD).setTint(UNO([0xffd27a, 0xff8a3a, 0xff5a1a, 0xff5a1a])).setScale(R(1, 2.2));
+            S.tweens.add({ targets: c, x: c.x + R(-8, 8), y: c.y + R(-10, 4), alpha: 0, scale: 0.3, duration: R(160, 320), onComplete: () => c.destroy() });
           }
-          bocanada(S, V, x, y, 0.6, true);
+          if (Math.random() < 0.5) bocanada(S, V, x, y, 0.5, true);
         },
         onComplete: () => { roca.destroy(); aura.destroy(); marca.destroy(); impacto(S, tx, ty); } });
     });

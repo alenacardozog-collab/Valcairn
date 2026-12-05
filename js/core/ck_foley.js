@@ -10,14 +10,31 @@
      escenas (las charlas sueltas de los vecinos) no suena, para no cansar.
    - ROPA: CK_FOLEY.ropa() (ck_ropa, ElevenLabs) para gestos de tela; lo usa el Rey cuando se limpia la mano en la capa.
    Los mp3 están en assets/audio/sfx/. Borrar la línea de index.html saca todo (las escenas quedan mudas como antes). */
+/* (04/12) los pasos de las escenas en los mapas del Taller: piedra en el castillo, la mazmorra y el salón; madera en los
+   aposentos y la biblioteca; afuera, según el dibujo del minimapa (antes sonaba pasto adentro del salón). */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_ESCENA) return;
   const E = window.CK_ESCENA;
   const son = (k, v, o) => { try { return typeof sfx !== 'undefined' && sfx.fx(k, v, o); } catch (e) { return false; } };
   const PASOS = { grass: ['step_grass1', 'step_grass2'], wood: ['step_wood1', 'step_wood2'], stone: ['step_stone1', 'step_stone1'], dirt: ['step_dirt1', 'step_dirt1'] };
   // el piso bajo los pies (igual que los pasos del héroe, player.js)
+  // (04/12, notas (17), "detallá bien el foley de las cinemáticas") en los mapas del Taller (el Gran Salón, los aposentos, la
+  // mazmorra…) los pasos sonaban a pasto: ahora va por el nombre del lugar y, afuera, por el dibujo del minimapa
+  const PIEDRA = /castle\.(?!road)|salon|trono|mazmorra|sello|cementerio|capilla|cripta|fortaleza|coliseo|cueva|galer|torre|calabozo|muralla/i;
+  const MADERA = /aposentos|biblioteca|library|taberna|posada|casa|choza|establo|carpa|granero|molino/i;
   const piso = (S, x, y) => {
-    if (S.currentInterior) {
+    try {
+      const z = (S.currentZoneKey && S.currentZoneKey()) || '';
+      if (PIEDRA.test(z)) return 'stone';
+      if (MADERA.test(z)) return 'wood';
+      const a = S.currentInterior && S.currentInterior.area, M = window.CK_MINIMAPA;
+      const tr = M && M.terreno ? M.terreno(z, x - (a ? a.x : 0), y - (a ? a.y : 0)) : null;
+      if (tr === 'camino') return 'dirt';
+      if (tr === 'piedra' || tr === 'muro') return 'stone';
+      if (tr === 'madera' || tr === 'alfombra' || tr === 'techo') return 'wood';
+      if (tr === 'pasto' || tr === 'bosque') return 'grass';
+    } catch (e) {}
+    if (S.currentInterior && S.currentInterior.building) {
       const k = S.currentInterior.building.kind;
       return S.currentInterior.area.surface || (k === 'tienda' ? 'stone' : k === 'granero' ? 'dirt' : 'wood');
     }

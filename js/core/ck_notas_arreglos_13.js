@@ -24,7 +24,13 @@
          mapa, tenemos que seguir el evento": mientras se pelea en el frente de la batalla de Bruno, las salidas del mapa no
          llevan a ningún lado ("¡No hay retirada! La batalla es acá"); cuando la línea avanza o termina la batalla, sí.
    Va después de ck_mercenarios_negros.js. Borrar su línea de index.html lo saca. (Nuevo: v1.)
-   (30/11, v2) el tope de alto de Ruy (nunca más alto que el héroe) se mide contra una persona, no contra Urso. */
+   (30/11, v2) el tope de alto de Ruy (nunca más alto que el héroe) se mide contra una persona, no contra Urso.
+   (03/12, v3, nota 1 de notas_para_corregir (14).json, de noche en el camino: "este NPC está bugueado, corre sin parar; hacé
+   que corra de los enemigos pero que vuelva a su lugar para la misión o que deambule; cuando toque hablar con él, que esté
+   quieto ahí"): Ruy escapaba de las bestias (como toda la gente del castillo) y esto lo volvía a poner en la fogata cada
+   medio segundo, así que corría sin moverse del lugar. Ahora: mientras escapa o vuelve, se lo deja; cuando pasa el peligro
+   vuelve caminando a la fogata (y si quedó trabado lejos, aparece ahí). Mientras la misión manda a hablar con él (la parte
+   "ruy" de la historia) no se asusta: queda quieto en la fogata. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -59,7 +65,17 @@
     const v = (a.actors || []).find(t => t && t.sprite && t.sprite.active && t.sprite.texture && t.sprite.texture.key === 'npc2_villager');
     if (!v) return;
     const sp = v.sprite, x = a.x + RUY.x, y = a.y + RUY.y;
-    if (Math.hypot(sp.x - x, sp.y - y) > 4) { S.tweens.killTweensOf(sp); sp.setPosition(x, y).setDepth(y); }
+    // (v3) cuando la misión manda a hablar con él, quieto en la fogata (no se asusta); si no, escapa de las bestias y vuelve
+    const s = st(S), H = window.CK_HISTORIA, mision = !!(s && H && H.parte && H.parte(s) === 'ruy');
+    if (v._ckRol === undefined) v._ckRol = v.role;
+    if (mision) { v.role = null; v.flee = null; v.post = null; v.nav = {}; if (v.moving) { v.moving = false; if (S.anims.exists(v.idle)) sp.play(v.idle, true); } }
+    else if (!v.role && v._ckRol) v.role = v._ckRol;
+    const lejos = Math.hypot(sp.x - x, sp.y - y) > (mision ? 4 : 12), ocupado = !mision && (v.flee || v.post || v.moving || S.time.now < (v.busyUntil || 0));
+    if (ocupado) { v._ckQuieto = 0; return; }
+    // parado lejos de la fogata (se trabó volviendo): después de 2 s, aparece en su lugar
+    if (lejos && !mision && (v._ckQuieto = (v._ckQuieto || 0) + 1) < 4) return;
+    v._ckQuieto = 0;
+    if (lejos) { S.tweens.killTweensOf(sp); sp.setPosition(x, y).setDepth(y); if (v.solid && v.solid.body) { v.solid.setPosition(x, y - 4); v.solid.body.updateFromGameObject(); } }
     // nunca más alto que el héroe (el alto de verdad de los dos dibujos)
     const hr = S.playerHero && S.textures.exists(S.playerHero + '_idle') ? S.playerHero + '_idle' : null;
     const hH = hr ? altoVisible(S, hr) * Math.abs(S.player.scaleY) / ((window.CK_ESCALA_MAPAS && CK_ESCALA_MAPAS.OSO_K) ? CK_ESCALA_MAPAS.OSO_K(S) : 1) : 0, rH = altoVisible(S, 'npc2_villager');

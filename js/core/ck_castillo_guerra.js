@@ -46,6 +46,11 @@
    - (7) "centrá la cámara en esta animación, con la viñeta en nuestro personaje" ("Son… demasiados"): la cámara se centra en
      el héroe y el centro de la viñeta lo sigue a él en cada cuadro (antes quedaba en el medio de la pantalla y, contra el borde
      del mapa, el héroe quedaba fuera de la luz). */
+/* (04/12, v4, nota 15 de notas_para_corregir (17): "cuando llega Bruno, que suena el cuerno y lo vemos antes de dar el salto,
+   suena una pequeña música épica; luego el foley del salto y el impacto, y luego el grito '¡a mí, soldados de Valcairn!': eso lo
+   dice luego de que entra en la batalla"): el cuerno; mientras se lo ve en la torre, en silencio de pelea, una música épica
+   corta (ck_bruno_llega, ElevenLabs); el salto con su impulso y el aire (ck_salto_aire); al caer el golpe, la onda y recién ahí
+   la música de los refuerzos; pega sus dos golpes y grita "¡A MÍ, SOLDADOS DE VALCAIRN!"; entra la tropa y habla. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof ENEMY_TYPES === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -578,18 +583,17 @@
       await conBordes(450);
       // (v2) la oscuridad de los costados se va del todo (antes quedaba un óvalo negro durante toda la llegada)
       try { if (vin) { const v0 = vin; vin = null; S.tweens.add({ targets: v0, strength: 0, radius: 1.4, duration: 700, onComplete: () => { sinSeguir(); try { cam.postFX.remove(v0); } catch (er) {} } }); } } catch (er) {}
-      S._cgSilencio = false; S._cgRefuerzos = true;
-      try { S._zoneMusic = 'refuerzos_epica'; S.playZoneMusic('refuerzos_epica'); } catch (er) {}
+      // (04/12, nota 15) todavía sin la música de pelea: mientras lo vemos en la torre suena una música épica corta
       await e.camara(S, 170, 290, 900);
       const PU = { x: 92, y: 272 }, esc = 1.2 * fac(S);
       const bruno = e.actor(S, 'g_knight_idle', PU.x, PU.y, { escala: esc, anim: 'g_knight' });
       const tropa = [['templar', 0], ['lancer', 1], ['templar', 2], ['archer', 3], ['lancer', 4], ['templar', 5]].map(([g, i]) => { const s2 = e.actor(S, 'g_' + g + '_idle', PU.x, PU.y, { escala: esc, anim: 'g_' + g }); s2.setAlpha(0); s2._cgG = g; return s2; });
       bruno.setAlpha(0); S.tweens.add({ targets: bruno, alpha: 1, duration: 300 });
+      son('ck_bruno_llega', 0.95) || son('ck_fanfarria', 0.8);
       await e.caminar(S, bruno, 150, 292, 150);
       bruno.setFlipX(false);
-      son('ck_refuerzos_grito', 1) || son('ck_ejercitos_carga', 0.9);
-      S.cameras.main.shake(300, 0.004);
-      await e.globo(S, bruno, '¡VALCAIRN! ¡A MÍ, MUCHACHOS!', 1500);
+      son('ck_paso_armadura', 0.5);
+      await e.esperar(1300);
       // a dónde salta: entre el héroe y el montón de demonios más cerca de él
       const dem = (S.enemies ? S.enemies.getChildren() : []).filter(enFase).filter(d => d.type !== GOLEM);
       const p2 = pies(S);
@@ -599,13 +603,16 @@
       if (Math.hypot(LX - p2.x, LY - p2.y) < 40) { LX = p2.x - 50; LY = p2.y + 6; }
       for (let k = 0; k < 12 && !libre(S, LX, LY); k++) { LX += R(-30, 30); LY += R(-20, 20); }
       e.camara(S, LX - a.x, LY - a.y - 30, 650);
-      son('ck_bruno_salto', 1) || son('ck_aterriza', 0.9);
+      // el salto: el impulso y el silbido en el aire; al caer, el golpe y la onda; recién ahí entra la música de los refuerzos
+      son('ck_bruno_salto', 1); son('ck_salto_aire', 0.8);
       await saltar(S, bruno, LX, LY, 120, 760);
       S.cameras.main.shake(500, 0.014);
       S.cameras.main.flash(220, 255, 230, 160);
-      son('ck_onda_choque', 0.8);
+      son('ck_aterriza', 1); son('ck_onda_choque', 0.85); son('ck_derrumbe', 0.35, { rate: 1.3 });
       onda(S, LX, LY, 150, 0xffe08a);
       empujar(S, LX, LY, 150);
+      S._cgSilencio = false; S._cgRefuerzos = true;
+      try { S._zoneMusic = 'refuerzos_epica'; S.playZoneMusic('refuerzos_epica'); } catch (er) {}
       // pega dos golpes ahí mismo
       const golpe = async () => {
         const k = S.anims.exists('g_knight_attack') ? 'g_knight_attack' : S.anims.exists('g_knight_attack1') ? 'g_knight_attack1' : null;
@@ -622,13 +629,18 @@
         if (bruno.active && S.anims.exists('g_knight_idle')) bruno.play('g_knight_idle');
       };
       await golpe(); await golpe();
-      await e.dialogo(S, 'Capitán Bruno', ['¡Que ni una de estas bestias ponga una garra en el castillo!'], 'g_knight_idle');
+      // (nota 15) el grito, ya adentro de la pelea
+      bruno.setFlipX(false);
+      son('ck_refuerzos_grito', 1) || son('ck_ejercitos_carga', 0.9);
+      S.cameras.main.shake(300, 0.004);
+      await e.globo(S, bruno, '¡A MÍ, SOLDADOS DE VALCAIRN!', 1600);
       // la tropa entra corriendo detrás de él
       const dest = [[LX - 60, LY - 30], [LX - 40, LY + 34], [LX - 90, LY + 6], [LX + 50, LY - 36], [LX + 40, LY + 40], [LX - 120, LY - 20]]
         .map(([x, y]) => (libre(S, x, y) ? [x - a.x, y - a.y] : [LX - a.x + R(-40, 40), LY - a.y + R(-30, 30)]));
       son('ck_hurra_soldados', 0.8);
       const corren = tropa.map((s2, i) => new Promise(r => S.time.delayedCall(i * 160, async () => { S.tweens.add({ targets: s2, alpha: 1, duration: 250 }); await e.caminar(S, s2, dest[i][0], dest[i][1], 150); r(); })));
       await Promise.all(corren);
+      await e.dialogo(S, 'Capitán Bruno', ['¡Que ni una de estas bestias ponga una garra en el castillo!'], 'g_knight_idle');
       // pasan a ser soldados que pelean (Bruno no muere y se queda en el medio)
       S._cgBruno = soldado(S, 'knight', bruno.x - a.x, bruno.y - a.y, esc, false);
       if (S._cgBruno) { S._cgBruno.hp = S._cgBruno.maxHp = 30; S._cgBruno.lines = ['¡Aguanten!', '¡Por Valcairn!']; S._cgBruno.sprite._ck15Deja = true; S._cgBruno.sprite.setFlipX(bruno.flipX); }

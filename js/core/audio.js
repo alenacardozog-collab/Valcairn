@@ -457,7 +457,7 @@ class MusicPlayer {
 
   init() {
     if (!this.audioElements.intro) {
-      const intro = new Audio('assets/Music/IntroSong.mp3');
+      const intro = new Audio('assets/Music/IntroSong.mp3?v=2');   // (04/12) la del menú, nueva y lenta
       intro.loop = true;
       intro.preload = 'auto';
       intro.volume = this.enabled ? this.volume : 0;

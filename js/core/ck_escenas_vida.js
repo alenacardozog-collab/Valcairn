@@ -124,8 +124,8 @@
   };
 
   // ================================================================== los pasos
-  const PIEDRA = /castillo|castle|salon|trono|mazmorra|cementerio|capilla|cripta|fortaleza|coliseo|cueva|galer|sello|torre|calabozo/i;
-  const MADERA = /biblioteca|library|taberna|posada|casa|choza|establo|carpa/i;
+  const PIEDRA = /castle\.(?!road)|salon|trono|muralla|mazmorra|cementerio|capilla|cripta|fortaleza|coliseo|cueva|galer|sello|torre|calabozo/i;   // (04/12) + la muralla
+  const MADERA = /aposentos|biblioteca|library|taberna|posada|casa|choza|establo|carpa/i;
   const pasoDe = (S, sp) => {
     const k = (sp.texture && sp.texture.key) || '', z = (S.currentZoneKey && S.currentZoneKey()) || '';
     if (/^g_|knight|templar|lancer|king|soldier/.test(k)) return ['ck_paso_armadura', 0.12];

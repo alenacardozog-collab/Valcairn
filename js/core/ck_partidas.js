@@ -30,7 +30,13 @@
      diálogos, ni bestias encima, ni ventanas abiertas). Avisa abajo a la derecha. En CAMPAÑA sale arriba de las ranuras
      ("Autoguardado") y CONTINUAR del menú sigue lo más nuevo (el autoguardado o una ranura). "Reiniciar" también vuelve a
      lo más nuevo de esta partida. Apagado, sólo se guarda a mano (carteles y camas).
-   - El tiempo jugado va con la partida (antes se sumaba en la ranura: al guardar en otra empezaba de cero). */
+   - El tiempo jugado va con la partida (antes se sumaba en la ranura: al guardar en otra empezaba de cero).
+   v9 (03/12, nota 0 de notas_para_corregir (14).json: "hacé guardado automático antes de cada evento por si acaso; siempre
+   preguntá en el botón de reintentar a qué guardado quiere regresar el jugador"):
+   - CK_PARTIDAS.antesDeEvento(escena): autoguardado justo antes de una escena, un jefe o una batalla (ck_reintentar.js lo
+     llama), con el autoguardado prendido; no más de uno cada 8 s.
+   - CK_PARTIDAS.cargarDesde(escena, i | 'auto'): carga una ranura o el autoguardado desde el juego (el cartel de CAÍSTE),
+     igual que CONTINUAR: todo vuelve a como estaba en ese guardado. lugarTexto y hace, para mostrar los guardados. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof SAVE_KEY === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -769,7 +775,25 @@ body #ck-ranuras .modal-card{max-width:min(980px,96vw) !important;width:96% !imp
   else vigilar();
 
   // (v2) suma lo de los tótems: guardarAqui, ranura, lugarActual, sinGuardar, llegada
+  // (v9) cargar desde el juego (el cartel de CAÍSTE): una ranura (0..2) o 'auto'. false si no hay nada ahí
+  const cargarDesde = (s, cual) => {
+    if (!s) return false;
+    if (cual === 'auto') { if (!leerAuto()) return false; escena = s; seguirAuto(); return true; }
+    if (!(cual >= 0 && cual < N) || !llena(leer()[cual])) return false;
+    escena = s; seguir(cual); return true;
+  };
+  // (v9) antes de cada evento (una escena, un jefe, una batalla): autoguardado, por si acaso (uno cada 8 s como mucho)
+  let ultEvento = -1e9;
+  const antesDeEvento = s => {
+    try {
+      if (!s || s._gameMode !== 'campaign' || !s.story || s.isDead || s._ckEscena || s._ckLlegando || s._doorTransition || s._ckCargando) return false;
+      const now = performance.now(); if (now - ultEvento < 8000) return false;
+      if (!autoguardar(s)) return false;
+      ultEvento = now; if (s._ckAuto) s._ckAuto.ult = now;
+      return true;
+    } catch (e) { return false; }
+  };
   window.CK_PARTIDAS = { leer, ultima, activa: () => activa, abrir: () => abrir(escenaActual()),
     guardarAqui, ranura: () => (activa === null ? null : leer()[activa]), lugarActual, sinGuardar, llegada, firma,
-    guardarEn, pintarGuardar, elegirYGuardar, autoguardar, leerAuto, autoPrendido };
+    guardarEn, pintarGuardar, elegirYGuardar, autoguardar, leerAuto, autoPrendido, cargarDesde, antesDeEvento, lugarTexto, hace };
 })();

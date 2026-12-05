@@ -19,6 +19,7 @@
      píxeles de a 2 (como el resto del juego) y no las manchas borrosas de antes.
    - MENOS OSCURO: la penumbra del Abismo es más clara y el rojo de encima baja mucho (de 0,75 a 0,2), así Azrath (rojo) se
      recorta sobre la roca gris y el héroe también. */
+/* (04/12) con la muerte larga de Azrath (ck_mazmorra_final.js) la vuelta del Abismo la hace la escena, no el destello. */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_MAZMORRA) return;
   const P = MainGameScene.prototype, MZ = window.CK_MAZMORRA, Z = MZ.Z;
@@ -265,7 +266,8 @@
       if (F.brujo && !F.demonio && !S._ckml && !S._ckmlVa && U && (U.escena === 'demonio' || (S.enemies && S.enemies.getChildren().some(e => e.active && !e.isDead && e.type === 'demonio_sello'))))
         { S._ckmlVa = true; destello(S, () => { S._ckmlVa = false; if (aqui(S)) entrar(S); }); }
       // vencido: de vuelta a la sala
-      if (S._ckml && F.demonio && !S._ckml.sale) { S._ckml.sale = true; S.time.delayedCall(1200, () => destello(S, () => salir(S))); }
+      // (04/12) si está la muerte larga de Azrath (ck_mazmorra_final.js, nota 3 de notas (17)), la vuelta la hace ella
+      if (S._ckml && F.demonio && !S._ckml.sale && !S._mzAzFin) { S._ckml.sale = true; S.time.delayedCall(1200, () => destello(S, () => salir(S))); }
       const L = S._ckml; if (!L) return r;
       if (S._c3CapaFija === undefined || S._c3CapaFija > CAPA + 0.4) S._c3CapaFija = CAPA;
       // brasas que suben de la lava

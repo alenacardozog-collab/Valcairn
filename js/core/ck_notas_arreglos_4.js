@@ -17,7 +17,8 @@
      los dos pasos abiertos (y el puente), y el camino de todos se recalcula. Además la escalera de arriba apoyaba sus
      puntas sobre el borde de piedra de la grieta, que choca, y nadie llegaba a pisarla: se abre de orilla a orilla.
    Va después de ck_notas_arreglos_3.js. Borrar su línea de index.html lo saca.
-   (30/11, v2) Pipo en la aldea se mide contra una persona, no contra Urso. */
+   (30/11, v2) Pipo en la aldea se mide contra una persona, no contra Urso.
+   (04/12, v3) Pipo en la aldea, del tamaño de los otros aldeanos (antes quedaba del alto del héroe, mucho más grande que ellos). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -100,8 +101,10 @@
           if (zona === 'village' && this.sp && this.sp.active) {
             // en el Camino y en el castillo Pipo queda ~1,5 veces la escala del héroe (ck_escala_mapas.js lo lleva al alto de
             // la gente de esos mapas); en la aldea nadie lo agranda y quedaba a 1,3, chiquito al lado del héroe
-            const h = S.player && window.CK_HUMANA ? CK_HUMANA(S) : Math.abs((S.player && S.player.scaleX) || 1.2);   // (30/11) contra una persona
-            this.sp.setScale(Math.max(1.3, Math.min(2.2, h * 1.52)));
+            // (04/12, v3, pedido del dueño: "Pipo, cuando salimos de la taberna y nos guía, es mucho más grande que los otros
+            // aldeanos: ajustá su tamaño"): del tamaño de los aldeanos de la aldea (la misma hoja de 32 px que ellos: su escala)
+            const otros = S.children.list.filter(o => o !== this.sp && o.active && o.type === 'Sprite' && o.texture && /_villager$/.test(o.texture.key)).map(o => Math.abs(o.scaleY)).sort((p, q) => p - q);
+            this.sp.setScale(otros.length ? otros[Math.floor(otros.length / 2)] : 1.3);
           }
         } catch (e) {}
         return r;

@@ -43,6 +43,7 @@
    - PISOTÓN DE BRASA (Taurax): se alza y pisa (no el hachazo de su hoja).
    v7 (21/11): el pisotón de Taurax con su animación de PixelLab (ck_jefes_anims_arte.js: se alza y pisa de verdad).
    Lo que dibujan pasa por S._ckPedCrea: el editor lo lee como parte de la habilidad. */
+/* (04/12, nota 5 de notas_para_corregir (17)) los Rayos del Sello de Malakar son rojos (rayo, chispas y luz). */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -198,6 +199,7 @@
     S.time.delayedCall(AV + N * ENT + 450, () => soltar(S, e));
   };
 
+  const ROJO_RAYO = 0xff3b3b;
   const rayos = (S, e) => {
     const A = AJ('pfx_rayos'), AV = A.aviso, N = Math.max(1, Math.round(A.cantidad)), CADA = A.entre;
     plantar(S, e, N * CADA + AV + 400); mirar(S, e);
@@ -216,10 +218,11 @@
         S.time.delayedCall(Math.max(0, AV - 330), () => { if (vivo(e)) { mirar(S, e); try { e.anims.resume(); } catch (er) {} anim(S, e, 'attack1', 'attack'); } });
         S.time.delayedCall(AV, () => {
           if (!vivo(e)) return;
-          efecto(S, A.efecto, x, y, conCorte(A, { escala: A.escala, suma: true, prof: prof(S, e, A.lado, true, Math.round(y) + 4) }));
-          efecto(S, 'chispa_rayo', x, y - 8, { escala: 0.9, suma: true, prof: prof(S, e, A.lado, true, Math.round(y - 8) + 30) });
-          son('thunder_strike', 0.55) || son('ck_explosion', 0.4);
-          luz(x, y, [150, 205, 255], 140, 360);
+          // (04/12, nota 5 de notas (17): "haz que los truenos de Malakar sean rojos") el rayo, sus chispas y su luz, en rojo
+          efecto(S, A.efecto, x, y, conCorte(A, { escala: A.escala, suma: true, tinte: ROJO_RAYO, prof: prof(S, e, A.lado, true, Math.round(y) + 4) }));
+          efecto(S, 'chispa_rayo', x, y - 8, { escala: 0.9, suma: true, tinte: 0xff7a5a, prof: prof(S, e, A.lado, true, Math.round(y - 8) + 30) });
+          son('thunder_strike', 0.55, { rate: 0.85 }) || son('ck_explosion', 0.4);
+          luz(x, y, [255, 70, 50], 150, 380);
           if (S.cameras) S.cameras.main.shake(120, 0.005);
           extras(S, e, A, x, y);
           if (dentro(S, x, y, A.radio)) pega(S, A.dano);

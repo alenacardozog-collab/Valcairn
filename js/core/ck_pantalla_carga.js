@@ -14,6 +14,11 @@
      zonas grandes.
    - la primera vez que llegás a una zona sale la suya; ya conocida, sale una al azar de las zonas que descubriste
      (story.flags.carga_vistos). Las de noche, nieve y tormenta salen sólo con ese tiempo.
+   v8 (03/12, pedido del dueño: "colocalas directamente donde corresponden y hazle animación tú como un zoom in o zoom out o
+   paneo pero muy sutil"): un fondo puede ser { img, mov, foco } (ck_pantalla_carga_arte2.js). La imagen va entera, suave
+   (sin pixelar más) y con un movimiento lento mientras dura la pantalla: 'acerca' (de 1 a 1,06 hacia el foco), 'aleja' (de
+   1,07 a 1) o un paneo 'der' / 'izq' (±2 %). Sin mov, todo como antes.
+   v9 (04/12): sin los consejos del diario (TAB), que ya no está; en su lugar, el inventario (I) y el mapa con los objetivos (M).
    Borrar la línea de index.html lo saca. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
@@ -34,7 +39,7 @@
     'Z toma una poción y X un elixir. No esperes al último corazón.',
     'T habla, compra, abre cofres y mira las cosas raras del camino.',
     'M abre el mapa: el camino a la misión se marca en dorado.',
-    'TAB abre el diario: la misión, tus mejoras y los cofres que encontraste.',
+    'I abre el inventario y M el mapa, con tus objetivos: la misión del momento y lo que ya hiciste.',
     'L prende la antorcha. Encendida dura 5 minutos; apagada no se gasta.',
     'La partida se guarda sola. Desde el menú, CONTINUAR te deja donde estabas.'
   ];
@@ -47,7 +52,7 @@
     'Los acorazados paran lo que les llega de frente: rompeles la guardia con un golpe pesado o una parada.',
     'El jabalí avisa antes de embestir: correte de la línea y que se dé contra algo.',
     'El arquero esqueleto retrocede si te le acercás: cerrale el paso contra una pared.',
-    'Hay 16 cofres escondidos en rincones lejos de las entradas. El diario lleva la cuenta.',
+    'Hay 16 cofres escondidos en rincones lejos de las entradas. Buscalos: algunos guardan buen oro.',
     'Las vasijas y los cajones se rompen: a veces guardan monedas o una poción.',
     'La herrería y la piedra de afilar hacen más filosa tu espada.',
     'La cama del Rey te deja dormir hasta el amanecer y te cura entero.',
@@ -87,6 +92,9 @@
 #ck-carga .ck-c-tip b { color: #fcd34d; font-weight: normal; }
 #ck-carga .ck-c-arte { position: absolute; inset: 0; background: center / cover no-repeat; image-rendering: pixelated; display: none; overflow: hidden; }
 #ck-carga .ck-c-arte canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; transform-origin: 60% 45%; transform: scale(1); }
+#ck-carga .ck-c-mov { position: absolute; inset: 0; background: center / cover no-repeat; image-rendering: auto; will-change: transform;
+  transform: translate(var(--x0, 0), 0) scale(var(--s0, 1)); animation: ckCargaMov var(--dura, 7s) linear forwards; }
+@keyframes ckCargaMov { from { transform: translate(var(--x0, 0), 0) scale(var(--s0, 1)); } to { transform: translate(var(--x1, 0), 0) scale(var(--s1, 1)); } }
 #ck-carga .ck-c-video { position: absolute; inset: 0; background: #000; }
 #ck-carga .ck-c-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: auto; }
 #ck-carga.con-arte { justify-content: flex-end; padding-bottom: 5vh; }
@@ -144,6 +152,13 @@
   // un fondo puede ser una imagen (texto dataURI) o { img, vivo: {…} }: con "vivo" se anima por código (ck_fondo_vivo.js:
   // nubes, agua, banderas, fuego, rayos de sol) y la cámara se acerca despacito
   const vivos = new Map(), imagenes = new Map();
+  // (v8) los movimientos suaves: escala y corrimiento al empezar (0) y al terminar (1), en 7 s parejos
+  const MOVS = {
+    acerca: { s0: 1, s1: 1.06, x0: '0%', x1: '0%' },
+    aleja: { s0: 1.07, s1: 1, x0: '0%', x1: '0%' },
+    der: { s0: 1.06, s1: 1.06, x0: '2%', x1: '-2%' },
+    izq: { s0: 1.06, s1: 1.06, x0: '-2%', x1: '2%' }
+  };
   const imagenDe = src => { let im = imagenes.get(src); if (!im) { im = new Image(); im.src = src; imagenes.set(src, im); } return im; };
   let anima = 0, vidAhora = null;
   // cada pantalla usa un reproductor nuevo y al cerrar se suelta (reusar uno pausado dejaba la pantalla en negro)
@@ -169,6 +184,17 @@
     cancelAnimationFrame(anima); cont.innerHTML = '';
     if (vidAhora) { soltar(vidAhora); vidAhora = null; }
     if (a && a.video && window.CK_CARGA_VIDEOS) { e.classList.add('con-arte'); cont.style.backgroundImage = 'none'; ponerVideo(e, cont, a.video); return; }
+    // (v8) imagen entera con un movimiento suave (cada pantalla arranca su movimiento de cero)
+    if (a && a.img && a.mov) {
+      e.classList.add('con-arte'); cont.style.backgroundImage = 'none';
+      const d = document.createElement('div'); d.className = 'ck-c-mov';
+      const f = a.foco || [50, 50], M = MOVS[a.mov] || MOVS.acerca;
+      d.style.backgroundImage = 'url(' + a.img + ')';
+      d.style.transformOrigin = f[0] + '% ' + f[1] + '%';
+      Object.keys(M).forEach(k => d.style.setProperty('--' + k, M[k]));
+      cont.appendChild(d);
+      return;
+    }
     const src = a && (typeof a === 'string' ? a : a.img);
     e.classList.toggle('con-arte', !!src);
     cont.style.backgroundImage = src ? 'url(' + src + ')' : 'none';

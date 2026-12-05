@@ -28,6 +28,9 @@
      la Aldea a Brumavieja, Seravel y la entrada de los jefes, el jardinero y más bichos en el jardín, la muralla al final, la
      viñeta de "Son… demasiados" y el gólem detrás del muro), hechas el 01–02/12 (ck_notas_arreglos_17.js,
      ck_reino_criaturas.js v4, ck_castillo_guerra.js v3), por su número de nota exacto.
+   - TANDA 13 (03/12, v13): las 5 notas de notas_para_corregir (14).json (elegir el guardado al caer, Ruy en la fogata, la roca
+     de la cerca del camino, no caer en el entrenamiento y los aldeanos del patio), hechas el 03/12 (ck_reintentar.js v4,
+     ck_partidas.js v9, ck_notas_arreglos_13.js v3, ck_notas_arreglos_18.js, ck_escala_mapas.js v13), por su número exacto.
    Cada tanda se borra UNA sola vez: queda anotado en el navegador (localStorage) y no vuelve a borrar nada. Las notas nuevas
    (las que se hagan después) no se tocan. Se puede sacar su línea de index.html cuando quieras. */
 (function () {
@@ -90,6 +93,9 @@
     { marca: 'ck_notas_limpias_20261202_13', hasta: 1796175742201, ids: [
     'mx5gnsopnxed', 'mx5gmbrx8pyd', 'mx5glpheo9yb', 'mx5gig9bvqeb', 'mx5gi8idp11k', 'mx5ggz5jvs0n', 'mx5geyvkcsrc', 'mx5gdtt64a0m',
     'mx5gd9nnbivj'
+    ] },
+    { marca: 'ck_notas_limpias_20261203_14', hasta: 1796334364329, ids: [
+    'mx833maxi3mm', 'mx830sue2jq0', 'mx82zq4p4qvp', 'mx82ypwcueqh', 'mx82xtt6xq72'
     ] }
   ];
   const pendientes = TANDAS.filter(t => { try { return !localStorage.getItem(t.marca); } catch (e) { return false; } });

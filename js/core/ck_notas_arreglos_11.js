@@ -14,6 +14,8 @@
           suenan), otras una poción roja (va a la bolsa, tecla Z) y la mayoría nada. En promedio dan un poco menos que antes
           (45 % monedas, un poco más que su premio de siempre; 12 % poción), así la tienda no se regala. Quedan 30 s.
    Va después de ck_eloy_monje.js. Borrar su línea de index.html lo saca. (Nuevo: v1.) */
+/* (04/12, v4) lo que dejan las bestias depende de la dificultad (Opciones): fácil 40 % monedas, normal 45 %, difícil 55 % y 20 %
+   más; y de vez en cuando (2 / 3 / 5 %) una bolsa grande, de 4 a 6 veces lo de siempre. Ver DROP. */
 /* (01/12, v3, pedido del dueño: "los ítems que sueltan los enemigos al morir, que sean un poco más pequeños, algunos son más
    grandes incluso que nuestro personaje"): el héroe mide unos 26 px del mundo y el corazón que cae medía 21, la poción 12 y
    las monedas 9. Ahora: corazón 13 px (×0,8), poción 10 (×1) y monedas 7 (×1). Los trofeos de los jefes, en ck_trofeos.js v3. */
@@ -203,7 +205,11 @@
       } });
     });
   };
-  const PROB_MONEDAS = 0.45, PROB_POCION = 0.12;
+  const PROB_POCION = 0.12;
+  // (v4, 04/12, pedido del dueño: "los monstruos sueltan monedas a veces y, dependiendo de la dificultad, dejan mejores
+  // recompensas") según la dificultad de Opciones: [probabilidad de monedas, cuántas más, probabilidad de una bolsa grande]
+  const DROP = { facil: [0.40, 0.9, 0.02], normal: [0.45, 1, 0.03], dificil: [0.55, 1.2, 0.05] };
+  const drop = () => DROP[(window.CK_DIFICULTAD && CK_DIFICULTAD.actual && CK_DIFICULTAD.actual()) || 'normal'] || DROP.normal;
   const ed0 = P.onEnemyDefeated;
   P.onEnemyDefeated = function (enemy, def) {
     const S = this, s = S.story, antes = s ? s.coins : 0;
@@ -219,8 +225,10 @@
       // (29/11) el "+N monedas" que ck_golpes.js muestra medio segundo después ya no corresponde: las monedas están en el piso
       (S._ck11Tapa = (S._ck11Tapa || []).filter(x => x.hasta > S.time.now)).push({ t: '+' + d + ' monedas', hasta: S.time.now + 1500 });
       const x = enemy.x, y = enemy.body ? enemy.body.bottom : enemy.y + 12, q = Math.random();
-      if (q < PROB_MONEDAS) S.time.delayedCall(180, () => soltar(S, x, y, 'monedas', Math.max(1, Math.round(d * R(1.1, 1.8)))));
-      else if (q < PROB_MONEDAS + PROB_POCION) S.time.delayedCall(180, () => soltar(S, x, y, 'pocion', 1));
+      const [pm, km, pb] = drop();
+      if (q < pb) S.time.delayedCall(180, () => soltar(S, x, y, 'monedas', Math.max(5, Math.round(d * R(4, 6) * km))));   // la bolsa grande
+      else if (q < pm) S.time.delayedCall(180, () => soltar(S, x, y, 'monedas', Math.max(1, Math.round(d * R(1.1, 1.8) * km))));
+      else if (q < pm + PROB_POCION) S.time.delayedCall(180, () => soltar(S, x, y, 'pocion', 1));
       S.updateObjective && S.updateObjective();
     } catch (e) {}
     return r;

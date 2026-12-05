@@ -31,6 +31,10 @@
      de fuego aparezca el demonio": brasas que llegan de todos lados y se juntan en una bola que crece y late, el cuadro de
      impacto (pantalla blanca con su silueta negra, después negra con la silueta de fuego) y ahí está, enorme, con un anillo
      de fuego que estalla alrededor. */
+/* (04/12, notas 3 y 6 de notas_para_corregir (17)): al llegar a la arena primero se habla con Elia (desde su domo) y después
+   salen chispas que se juntan y aparece Malakar; la muerte de Azrath es larga: "¡No! ¡Esto no termina así!", se eleva sobre la
+   lava, titila entre fuego y blanco cada vez más rápido y estalla en brasas (az_flota, az_estalla); un silencio, su cartel y
+   la luz se lleva todo de vuelta a la sala del Sello (ck_abismo_vuelta). Después, como antes, el domo y Elia. */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_MAZMORRA || !window.CK_MAZMORRA._t) return;
   const P = MainGameScene.prototype, MZ = window.CK_MAZMORRA, T = MZ._t, Z = MZ.Z;
@@ -143,8 +147,32 @@
         if (dy > 4 && S.player) await new Promise(r => S.tweens.add({ targets: S.player, y: S.player.y + dy, duration: Math.min(700, 260 + dy * 6), ease: 'Sine.easeOut', onComplete: r }));
       } catch (er) {}
       await es.camara(S, 720, 190, 900);
-      S.cameras.main.shake(600, 0.004); son('ck_demonio_rugido', 0.5, { rate: 0.6 });
-      if (U.elia) await es.globo(S, U.elia, '¡Cuidado! ¡Él está acá!', 1800, 50);
+      // (04/12, nota 6 de notas (17): "acá llegamos y encontramos a Elia y hablamos con ella; luego empiezan a salir chispas y
+      // aparece Malakar") primero Elia, desde su jaula de luz; después las chispas que se juntan y el brujo
+      if (U.elia && U.elia.active) {
+        U.elia.setFlipX(S.player.x < U.elia.x);
+        await es.dialogo(S, 'Princesa Elia', ['¿…Hay alguien ahí?', '¡' + nombre(S) + '! ¡Sos vos! ¿Te mandó mi padre?'], 'npc8_villager');
+        await es.globo(S, S.player, 'Vine a sacarte de acá, Alteza.', 1800);
+        await es.dialogo(S, 'Princesa Elia', ['No puedo salir: esta luz me encierra. Cada vez que la toco, las runas del piso se encienden más.',
+          'Y no estoy sola. Hay alguien más acá abajo… lo escucho rezarle a la piedra.'], 'npc8_villager');
+      }
+      // las chispas: aparecen de la nada, chisporrotean y se juntan donde va a salir
+      const cxB = a.x + CENTRO.x, cyB = a.y + BRUJO_Y;
+      son('ck_chispas_magia', 0.85) || son('necro_cast', 0.5, { rate: 0.7 });
+      const chispero = S.time.addEvent({ delay: 45, repeat: 40, callback: () => {
+        for (let i = 0; i < 2; i++) {
+          const an = R(0, Math.PI * 2), d = R(30, 90), c = S.add.rectangle(cxB + Math.cos(an) * d, cyB + 10 + Math.sin(an) * d * 0.5, R(1, 3), R(1, 3),
+            Math.random() < 0.55 ? 0xd070ff : 0xff4a5a, 1).setDepth(cyB + 70).setBlendMode(ADD());
+          S.tweens.add({ targets: c, x: cxB + R(-4, 4), y: cyB + R(-8, 14), alpha: { from: 1, to: 0.2 }, duration: R(380, 700), ease: 'Quad.easeIn', onComplete: () => c.destroy() });
+        }
+      } });
+      S.cameras.main.shake(1400, 0.003);
+      await es.esperar(700);
+      if (U.elia) await es.globo(S, U.elia, '¡Cuidado! ¡Es él!', 1500, 50);
+      await es.esperar(300);
+      chispero.remove();
+      S.cameras.main.shake(600, 0.006); son('ck_demonio_rugido', 0.5, { rate: 0.6 });
+      S.cameras.main.flash(200, 200, 90, 255);
       son('ck_portal_abre', 0.6, { rate: 1.4 }) || son('necro_cast', 0.7);
       humo(a.x + CENTRO.x, a.y + BRUJO_Y + 30, 30);
       const k = S.textures.exists(BRUJO + '_idle') ? BRUJO + '_idle' : null;
@@ -434,6 +462,98 @@
     });
   };
   // el final: se rompe el domo, Elia sale y vuelve el portal
+  // (04/12, nota 3 de notas (17): "al derrotar al rey demonio que sea más épico y la escena dure un poco más: que él diga
+  // '¡noo, esto no termina así!', luego flote, empiece a titilar y explote en partículas de fuego; luego volvamos del abismo
+  // en una transición acorde al momento") Azrath cae de rodillas, habla, se eleva sobre la lava, titila cada vez más rápido
+  // entre blanco y fuego y estalla en brasas; un silencio, su cartel, y la luz se lo lleva todo: de vuelta en la sala del Sello.
+  const muerteAzrath = (S, enemy) => {
+    const es = E(), M = S._mz; if (!es || !es.correr || !M || !enemy) return Promise.resolve();
+    const a = M.a, ab = window.CK_ABISMO, abismo = !!S._ckml;
+    const d = { x: enemy.x, y: enemy.y, sx: enemy.scaleX, sy: enemy.scaleY, ox: enemy.originX, oy: enemy.originY, flip: !!enemy.flipX, dep: enemy.depth };
+    S._mzAzFin = true;
+    try { if (S._az) S._az.muerto = true; } catch (e) {}                         // su grito va en el estallido, no al caer
+    try { enemy.setVisible(false); } catch (e) {}
+    const k = S.textures.exists(DEMONIO + '_hurt') ? DEMONIO + '_hurt' : S.textures.exists(DEMONIO + '_idle') ? DEMONIO + '_idle' : null;
+    const objs = [], cam = S.cameras.main, z0 = cam.zoom;
+    // (el mismo cuadro en el que quedó: si no, el de dolor)
+    let tk = k, tf = 0;
+    try { if (enemy.texture && enemy.texture.key && enemy.texture.key !== '__MISSING') { tk = enemy.texture.key; tf = enemy.frame ? enemy.frame.name : 0; } } catch (e) {}
+    const az = tk ? S.add.sprite(d.x, d.y, tk, tf).setOrigin(d.ox, d.oy).setScale(d.sx, d.sy).setFlipX(d.flip).setDepth(Math.max(d.dep, 20020)) : null;
+    if (az) objs.push(az);
+    const voz = (n, v, o) => { try { if (window.CK_AZRATH && CK_AZRATH.voz) return CK_AZRATH.voz(n, v, o); } catch (e) {} return son('az_' + n, v, o); };
+    const brasa = (x, y, v, col, dur) => {
+      const c = S.add.rectangle(x, y, R(1, 3.5), R(1, 3.5), col, 1).setDepth(20030).setBlendMode(ADD());
+      const an = R(0, Math.PI * 2);
+      S.tweens.add({ targets: c, x: x + Math.cos(an) * v, y: y + Math.sin(an) * v * 0.75 - R(0, v * 0.4), alpha: 0, angle: R(-180, 180), duration: dur, ease: 'Quad.easeOut', onComplete: () => c.destroy() });
+    };
+    const centro = () => ({ x: az ? az.getCenter().x : d.x, y: az ? az.getCenter().y : d.y - 40 });
+    const fin = () => {
+      objs.forEach(o => { try { S.tweens.killTweensOf(o); o.destroy(); } catch (e) {} });
+      try { if (Math.abs(cam.zoom - z0) > 0.001) cam.setZoom(z0); } catch (e) {}
+      S._mzAzFin = false;
+      // de vuelta en la sala: la heroica (la de los villanos ya no), hasta que la escena de Elia elija la suya
+      try { if (S._ckCine) { S._ckCine.mood = 'cine_heroico'; S._ckCine.t = S.time.now; } } catch (e) {}   // (que la escena que sigue no herede la de los villanos)
+      if (S._n17Musica === 'silencio' || !S._n17Musica) { S._n17Musica = 'cine_heroico'; S.time.delayedCall(6000, () => { if (S._n17Musica === 'cine_heroico') S._n17Musica = null; }); }
+      if (abismo && S._ckml && ab && ab.salir) { try { S._ckml.sale = true; ab.salir(S); } catch (e) {} }
+    };
+    return es.correr(S, async () => {
+      const c0 = centro();
+      await es.camara(S, c0.x - a.x, c0.y - a.y + 10, 700);
+      // de rodillas, temblando
+      voz('dolor', 1, { rate: 0.8 }); cam.shake(600, 0.006);
+      if (az) { az.setTint(0xffb08a); S.tweens.add({ targets: az, x: az.x + 2, duration: 55, yoyo: true, repeat: 9 }); }
+      await es.esperar(800);
+      await es.dialogo(S, N_DEMONIO, ['¡No…! ¡NO!', '¡Esto no termina así! ¡Mil años de piedra… y un mortal…!'], DEMONIO + '_idle');
+      // se eleva sobre la lava
+      S._n17Musica = 'silencio';
+      son('az_flota', 0.95) || son('ck_levitacion', 0.9, { rate: 0.7 });
+      cam.zoomTo(z0 * 1.18, 2200, 'Sine.easeInOut');
+      if (az) S.tweens.add({ targets: az, y: az.y - 30, duration: 2200, ease: 'Sine.easeInOut' });
+      const sube = S.time.addEvent({ delay: 55, repeat: 40, callback: () => { const c = centro(); brasa(c.x + R(-40, 40), c.y + R(-10, 40), R(20, 50), Math.random() < 0.5 ? 0xff8a24 : 0xffc457, R(600, 1100)); } });
+      cam.shake(2200, 0.003);
+      await es.esperar(2100);
+      // titila, cada vez más rápido
+      son('ck_latido_abismo', 1);
+      for (let i = 0; i < 16; i++) {
+        if (az && az.active) { if (i % 2) az.setTintFill(i > 10 ? 0xffffff : 0xffd27a); else az.setTint(0xff5a1a); }
+        if (i % 3 === 0) { const c = centro(); for (let j = 0; j < 6; j++) brasa(c.x, c.y, R(30, 70), 0xffe08a, R(250, 450)); }
+        await es.esperar(Math.max(45, 170 - i * 9));
+      }
+      sube.remove();
+      // estalla en fuego
+      const c = centro();
+      voz('muerte', 1); son('az_estalla', 1) || son('ck_explosion', 1, { rate: 0.7 }); son('ck_derrumbe_pesado', 0.55, { rate: 0.8 });
+      cam.flash(700, 255, 210, 140); cam.shake(1000, 0.02);
+      if (window.CK_LUZ && window.CK_LUZ.destello) try { window.CK_LUZ.destello([255, 150, 60], 1, 700); } catch (e) {}
+      if (az) az.destroy();
+      for (let i = 0; i < 110; i++) brasa(c.x + R(-10, 10), c.y + R(-14, 14), R(40, 170), [0xfff3c4, 0xffd27a, 0xff8a24, 0xff5a1a, 0xc0300c][i % 5], R(700, 1600));
+      const onda = S.add.ellipse(c.x, c.y + 30, 30, 12).setStrokeStyle(3, 0xffb050, 1).setDepth(20029).setBlendMode(ADD()); objs.push(onda);
+      S.tweens.add({ targets: onda, scaleX: 9, scaleY: 9, alpha: 0, duration: 900, ease: 'Quad.easeOut' });
+      const nucleo = S.add.circle(c.x, c.y, 10, 0xfff3c4, 1).setDepth(20031).setBlendMode(ADD()); objs.push(nucleo);
+      S.tweens.add({ targets: nucleo, radius: 70, alpha: 0, duration: 650, ease: 'Quad.easeOut' });
+      // las brasas que quedan cayendo, y un silencio
+      const cae = S.time.addEvent({ delay: 70, repeat: 30, callback: () => {
+        const v = cam.worldView, x = v.x + R(0, v.width), y = v.y - 4;
+        const b = S.add.rectangle(x, y, R(1, 2.5), R(1, 2.5), Math.random() < 0.5 ? 0xff8a24 : 0xffc457, 1).setDepth(20030).setBlendMode(ADD());
+        S.tweens.add({ targets: b, y: y + R(80, 200), x: x + R(-20, 20), alpha: 0, duration: R(1400, 2400), onComplete: () => b.destroy() });
+      } });
+      await es.esperar(1600);
+      if (S._mzTituloAz) { S._mzTituloAz = false; try { S.showZoneTitle('Azrath ha caído', 'El Rey Demonio vuelve a la oscuridad'); } catch (e) {} }
+      cam.zoomTo(z0, 1600, 'Sine.easeInOut');
+      await es.esperar(1700);
+      cae.remove();
+      // la vuelta: la luz se lo lleva todo
+      if (abismo) {
+        son('ck_abismo_vuelta', 0.95) || son('ck_portal_abre', 0.8, { rate: 0.5 });
+        await es.globo(S, S.player, '…Se terminó.', 1400);
+        await new Promise(r => { cam.fadeOut(1500, 255, 240, 214); S.time.delayedCall(1550, r); });
+        fin();
+        await es.esperar(500);
+        cam.fadeIn(1400, 255, 240, 214);
+        await es.esperar(1000);
+      }
+    }).then(fin, fin);
+  };
   const finale = S => {
     const M = S._mz, a = M.a, F = fl(S), U = M._fin, es = E();
     if (U.escena === 'final' || F.final) return; U.escena = 'final';
@@ -542,13 +662,19 @@
           else suelta();
         });
       }
-      if (jefe === DEMONIO) { fl(this).demonio = 1; guardar(this); this.time.delayedCall(800, () => aqui(this) && finale(this)); }
+      if (jefe === DEMONIO) {
+        fl(this).demonio = 1; guardar(this);
+        const S = this;
+        // (04/12, nota 3) su muerte larga y la vuelta del Abismo; después el domo y Elia
+        muerteAzrath(S, enemy).then(() => { if (aqui(S)) S.time.delayedCall(500, () => aqui(S) && finale(S)); });
+      }
     } catch (e) { console.warn('[mazmorra final]', e); }
     return r;
   };
   // los carteles del juego que eran del Nigromante
   const zt0 = P.showZoneTitle;
   P.showZoneTitle = function (t, sub) {
+    if (this._mzJefeCae === DEMONIO && t === 'El Nigromante ha caído') { this._mzTituloAz = true; return; }   // (nota 3) sale después de que estalla
     if (this._mzJefeCae && t === 'El Nigromante ha caído') {
       return zt0.call(this, this._mzJefeCae === BRUJO ? 'Malakar ha caído' : 'Azrath ha caído', this._mzJefeCae === BRUJO ? 'El Sello se raja del todo…' : 'El Rey Demonio vuelve a la oscuridad');
     }

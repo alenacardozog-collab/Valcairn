@@ -60,6 +60,10 @@ body.ck-ui2 #start-menu-overlay .ck-tit .sub { margin-top: ${N(3)}; font-family:
   color: #f1dcae; -webkit-text-fill-color: #f1dcae; text-shadow: 0 ${N(0.8)} 0 #1b0d05, 0 0 ${N(5)} rgba(0, 0, 0, 0.9); opacity: 0;
   animation: ckTitSub 1s ease-out 2.1s both; }
 @keyframes ckTitSub { from { opacity: 0; transform: translateY(${N(-3)}); letter-spacing: ${N(4)}; } to { opacity: 0.95; transform: none; letter-spacing: ${N(1.2)}; } }
+/* (04/12, pedido del dueño: "el título bajalo un poco más; cuando presionamos para entrar al menú el título sube un poco, pero
+   no tan al borde de arriba") en la portada el título baja 18 px de diseño; al abrir el menú sube a 8 (antes quedaba en 0, pegado arriba) */
+body.ck-ui2 #start-menu-overlay .ck-tit { transform: translateY(${N(18)}); transition: transform 0.8s cubic-bezier(0.25, 0.8, 0.3, 1); }
+body.ck-ui2 #start-menu-overlay.sm-open .ck-tit { transform: translateY(${N(8)}); }
 body.ck-ui2 #start-menu-overlay.ck-port-flota .ck-tit .pal { animation: ckTitFlota 5s ease-in-out infinite, ckTitRespira 5s ease-in-out infinite; }
 @keyframes ckTitFlota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(${N(-1.6)}); } }
 @keyframes ckTitRespira { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }

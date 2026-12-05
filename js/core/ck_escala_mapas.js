@@ -32,7 +32,11 @@
    aldeanas, menos la Reina y la princesa, tienen un tamaño gigante: ponelas del tamaño de Elia y la Reina"): GENTE da, por
    mapa, cuánto más chica va la gente de hoja chica que la medida de siempre. En el Camino al Castillo un 10 % (Pipo y los
    aldeanos quedaban a la par del caballero pero se veían más grandes, por la cabeza y el cuerpo anchos de su dibujo); en el
-   Salón del Trono todas como la Reina y Elia (el mismo 0,86 que ya tenían ellas dos). */
+   Salón del Trono todas como la Reina y Elia (el mismo 0,86 que ya tenían ellas dos).
+   (03/12, v13, nota 4 de notas_para_corregir (14).json en el patio del castillo: "los aldeanos siguen siendo muy grandes
+   acá, achicalos 20%"): GENTE también vale para las salas del castillo viejo ('castle.<sala>'); en el patio, 0,8.
+   (04/12, v14, el dueño: "recordá que los NPC en el Camino al Castillo son un 20 % más pequeños"): en el Camino, 0,8 (era 0,9),
+   Pipo incluido. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -71,7 +75,9 @@
   const ACHICA = /^(jardin_real|salon_del_trono_3)$/;
   const RETOQUE = { salon_del_trono_3: { npc9_villager: 0.86, npc8_villager: 0.86 } };
   const RELACION = 0.94;                             // alto de un aldeano adulto / alto del héroe
-  const GENTE = { camino_al_castillo: 0.9, salon_del_trono_3: 0.86, salon_del_trono_nuevo: 0.86 };   // (v12)
+  const GENTE = { camino_al_castillo: 0.8, salon_del_trono_3: 0.86, salon_del_trono_nuevo: 0.86, 'castle.courtyard': 0.8 };   // (v12, v13 el patio, v14 el camino)
+  // (v13) el id con que se busca en GENTE y RETOQUE: el del mapa del Taller, o 'castle.<sala>' en el castillo viejo
+  const idDe = c => { const kd = c && c.building && c.building.kind || ''; return kd.indexOf('ed_') === 0 ? kd.slice(3) : kd === 'castle' ? 'castle.' + (c.areaName || '') : ''; };
   // (30/11, v11, notas 9 y 10 de notas_para_corregir (12).json: "Elia está gigante, acomodá el tamaño relativo a cómo están los
   // soldados"): Urso es un 38 % más grande que una persona (ck_heroe_oso.js, GRANDE); jugando con él, la gente se medía contra el
   // oso y salía un 38 % más grande que los soldados. Ahora la medida es la de una persona: la escala del héroe sin lo del oso.
@@ -167,7 +173,7 @@
       if (!o || !o.texture || !o.frame || !PERSONA.test(o.texture.key) || o.frame.cutWidth > 64 || !taller(S)) return null;
       const p0 = S.player; if (!p0 || !p0.texture) return null;
       const h0 = altoDe(S, p0), h = altoDe(S, o); if (!h0 || !h) return null;
-      const kd = S.currentInterior.building.kind, mid = kd.indexOf('ed_') === 0 ? kd.slice(3) : '';
+      const mid = idDe(S.currentInterior);   // (v13)
       return h0 * Math.abs(p0.scaleY) / OSO_K(S) * RELACION / h * ((RETOQUE[mid] || {})[o.texture.key] || GENTE[mid] || 1);
     } catch (e) { return null; }
   };
@@ -175,7 +181,7 @@
     const f0 = factor(S);
     const L = S.children && S.children.list; if (!L) return;
     const c = S.currentInterior, kd = c && c.building && c.building.kind, taller = !!(kd && (kd.indexOf('ed_') === 0 || (kd === 'castle' && f0 !== 1)));
-    const mid = kd && kd.indexOf('ed_') === 0 ? kd.slice(3) : '', achica = ACHICA.test(mid), ret = RETOQUE[mid] || {};
+    const mid = idDe(c), achica = ACHICA.test(mid), ret = RETOQUE[mid] || {};
     // el alto del héroe se mide una vez por escala (las hojas de caminar y de quieto miden distinto: así la gente no late)
     const p0 = S.player, e0 = p0 ? Math.abs(p0.scaleY) : 0;
     if (taller && p0 && p0.texture && (!S._ckHeroeAlto || S._ckHeroeAlto.e !== e0 || S._ckHeroeAlto.h !== S.playerHero)) {

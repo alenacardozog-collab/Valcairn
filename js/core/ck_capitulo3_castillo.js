@@ -27,7 +27,10 @@
    Va después de ck_capitulo3.js, ck_consejero.js, ck_reino_criaturas.js y ck_capitulo3_arte.js. Borrar su línea de
    index.html deja el castillo cerrado al final del reino (como antes: "Fin de la primera parte").
    (30/11, v5, nota 9 de notas_para_corregir (12).json) el Rey y la gente de las escenas del Gran Salón y de los aposentos
-   se miden contra una persona (CK_HUMANA), no contra el héroe: con Urso salían un 38 % más grandes. */
+   se miden contra una persona (CK_HUMANA), no contra el héroe: con Urso salían un 38 % más grandes.
+   (03/12, v6, pedido del dueño: "el cartel de toma de decisiones… hacelo más acorde a la estética del juego") la elección de
+   qué hacer con Sir Gaspar usa la ventana nueva de ck_notas_arreglos_10.js v4 (la misma que la del Rey); sin ese archivo,
+   la de antes. */
 /* (29/11) Gaspar no jura "por el amor del Roble" (el reino es Valcairn): "¡Por San Roque!". */
 /* (30/11, v4, notas 9 y 10 de notas_para_corregir (11).json):
    - Los aposentos: "este personaje no es el diseño de Eloy, ponele el que hicimos; además atraviesa la pared; recordá que la
@@ -42,6 +45,10 @@
      Morvane de verdad salen donde estaban los de la escena).
    - Los cuatro lugares (nota 18): con ck_castillo_guerra.js los demonios ya están ahí, peleando, al entrar (sin grietas ni
      aparecer de a uno), y la muralla espera su final propio antes de quedar libre. */
+/* (04/12, notas 8, 9, 10, 11 y 12 de notas_para_corregir (17)): en el Gran Salón, Morvane aparta a Sir Gaspar de un manotazo
+   cuando viene por el héroe (Gaspar cae a un costado, ck_empujon); en los aposentos la charla es otra: el Rey no sabe cómo
+   recuperar a su hija pero tiene un cristal más, lo da, entra Eloy y explica que es el Cristal del Portal; la música de la
+   escena queda fija (tensa con el Rey, de misterio con Eloy). La música del castillo sitiado la pone ck_notas_17.js. */
 (function () {
   if (typeof MainGameScene === 'undefined' || !window.CK_CAPITULO3) return;
   const P = MainGameScene.prototype, C3 = window.CK_CAPITULO3;
@@ -265,7 +272,28 @@
           // se acerca, con la cámara encima
           const sigue = S.time.addEvent({ delay: 30, loop: true, callback: () => { if (morv.active) S.cameras.main.centerOn(morv.x, morv.y - 30); } });
           sonar('ck_paso_armadura', 0.6, { rate: 0.6 });
-          await e.caminar(S, morv, 240, Math.max(170, Math.min(hy - 90, 260)), 50);
+          const yMv = Math.max(170, Math.min(hy - 90, 260));
+          // (04/12, nota 11 de notas (17): "cuando el caballero viene a por nosotros empuja a Sir Gaspar a un costado de manera
+          // brusca") Gaspar está en el medio del camino: Morvane llega, lo aparta de un manotazo y Gaspar cae a un costado
+          if (gaspar && gaspar.active && yMv > gaspar.y - a.y - 12) {
+            await e.caminar(S, morv, 240, gaspar.y - a.y - 16, 50);
+            if (S.anims.exists(MORVANE + '_attack1')) morv.play(MORVANE + '_attack1', true);
+            await e.esperar(180);
+            const lado = hx < 240 ? 1 : -1, g0 = { x: gaspar.x, y: gaspar.y };
+            sonar('ck_empujon', 0.95) || sonar('ck_golpe_drama', 0.5, { rate: 1.4 });
+            sonar('sp_morvane_armadura', 0.5, { rate: 1.2 });
+            S.cameras.main.shake(240, 0.007);
+            gaspar.setTint(0xffb0a0);
+            S.tweens.add({ targets: gaspar, x: g0.x + lado * 54, y: g0.y + 8, angle: lado * 78, duration: 360, ease: 'Quad.easeOut',
+              onComplete: () => { sonar('ck_cuerpo_tirado', 0.75); sonar('ck_f_armadura', 0.4, { rate: 1.3 }); if (gaspar.active) gaspar.clearTint(); } });
+            e.globo(S, gaspar, '¡¡Aaay!!', 900);
+            await e.esperar(500);
+            if (S.anims.exists(MORVANE + '_idle')) morv.play(MORVANE + '_idle', true);
+            e.globo(S, gaspar, '…Me rompió la capa. La de seda.', 1700);
+            S.time.delayedCall(2600, () => { if (gaspar.active) S.tweens.add({ targets: gaspar, angle: 0, y: g0.y + 4, duration: 400, ease: 'Back.easeOut' }); });
+          }
+          sonar('ck_paso_armadura', 0.6, { rate: 0.6 });
+          await e.caminar(S, morv, 240, yMv, 50);
           sigue.remove();
           // su cartel
           const PR = window.CK_PRESENTACIONES;
@@ -310,7 +338,8 @@
 #ck-elige button.sel,#ck-elige button:hover{background:#3a0f1c;border-color:#e2b04a;color:#ffe9b0}
 #ck-elige small{display:block;font:600 12px 'CK Grenze',Grenze,Georgia,serif;letter-spacing:.12em;color:#c9a978;margin-top:3px}
 #ck-elige-tit{position:absolute;left:50%;bottom:calc(22% + 70px);transform:translateX(-50%);z-index:9000;font:700 15px 'CK Grenze',Grenze,Georgia,serif;letter-spacing:.24em;color:#e2b04a;text-shadow:0 2px 0 #000;text-transform:uppercase;white-space:nowrap}`;
-  const elegir = (S, titulo, ops) => new Promise(r => {
+  const elegir = (S, titulo, ops) => (window.CK_NOTAS_10 && window.CK_NOTAS_10.elegir ? window.CK_NOTAS_10.elegir(S, titulo, ops) : elegirViejo(S, titulo, ops));   // (v6)
+  const elegirViejo = (S, titulo, ops) => new Promise(r => {
     if (!document.getElementById('ck-elige-css')) { const st = document.createElement('style'); st.id = 'ck-elige-css'; st.textContent = CSS; document.head.appendChild(st); }
     const host = document.getElementById('game-wrapper') || document.body;
     const t = document.createElement('div'); t.id = 'ck-elige-tit'; t.textContent = titulo;
@@ -452,23 +481,29 @@
     const rx = w * 0.62, ry = h * 0.5;
     const rey = S.add.sprite(a.x + rx, a.y + ry, 'king_idle').setOrigin(0.54, 0.61).setScale(1.2 * k).setDepth(a.y + ry).setFlipX(true);
     rey._ckAnim = 'kingprueba'; if (S.anims.exists('kingprueba_idle')) rey.play('kingprueba_idle'); objs(S).push(rey);
+    // (04/12, notas 8 y 9 de notas (17): "ojo la música durante este evento"; "la conversa entre los 3: el rey nos dice que no
+    // sabe cómo recuperar a su hija, pero que tiene un cristal más, ahí es que nos lo da, y luego llega Eloy y nos explica para
+    // qué sirve") la música queda fija: tensa con el Rey, de misterio cuando Eloy explica el cristal
+    S._n17Musica = 'castillo_tension';
     const ok = await e.correr(S, async () => {
       await e.camara(S, rx - 30, ry - 20, 800);
       S.tweens.add({ targets: rey, x: rey.x + 2, duration: 70, yoyo: true, repeat: 5 });
       sonar('ck_grito', 0.4, { rate: 1.4 });
       await e.dialogo(S, 'Rey Aldric', ['¡¿Quién anda ahí?! ¡Guardias! ¡GUARDIAS…!', '…¿Vos? ¡Ah! ¡Ah, sos vos! ¡' + nombre(S) + '! ¡Mi más fiel guerrero!',
-        'Sabía que vendrías. Siempre lo supe. Gaspar… Gaspar me engañó, ¿entendés? Todo fue cosa suya.'], 'king_idle');
-      await e.globo(S, S.player, '…', 1400);
-      await e.dialogo(S, 'Rey Aldric', ['Esa cara… No me creés. Bien. Bien, bien.', 'Lo que quieras. Oro, tierras, un título… la mitad del reino.',
-        'Y esto. Tomá. Es lo que querías, ¿no? El cristal del portal: con él se llega al otro lado… donde está mi hija.'], 'king_idle');
+        'Gaspar… Gaspar me engañó, ¿entendés? Todo fue cosa suya.'], 'king_idle');
+      await e.globo(S, S.player, '¿Dónde está la princesa?', 1700);
+      sonar('ck_suspiro', 0.5, { rate: 0.9 });
+      await e.dialogo(S, 'Rey Aldric', ['…Se la llevaron. Abajo, al otro lado del Sello.', 'Y no sé cómo traerla de vuelta. No lo sé. Mandé hombres, mandé oro… nada vuelve de ahí.'], 'king_idle');
+      await e.globo(S, S.player, '…', 1200);
+      await e.dialogo(S, 'Rey Aldric', ['Pero tengo esto. Un cristal más… el último que me queda.', 'Tomá. No sé para qué sirve, pero es todo lo que tengo. Por ella.'], 'king_idle');
       // el cristal
       const c = S.add.star(rey.x - 16, rey.y - 30, 5, 4, 9, 0x8a1ab0).setStrokeStyle(2, 0x2a0638).setDepth(27600); objs(S).push(c);
-      sonar('heal', 0.5, { rate: 0.6 });
+      sonar('ck_cristal', 0.75) || sonar('heal', 0.5, { rate: 0.6 });
       S.tweens.add({ targets: c, angle: 360, duration: 1200 });
       await new Promise(r => S.tweens.add({ targets: c, x: S.player.x, y: S.player.y - 24, duration: 1000, ease: 'Sine.easeInOut', onComplete: r }));
       S.tweens.add({ targets: c, scale: 0.3, alpha: 0, duration: 300, onComplete: () => c.destroy() });
-      S.createFloatingText(S.player.x, S.player.y - 60, '◆ CRISTAL DEL PORTAL ◆', 0xd08cff);
-      sonar('quest_done', 0.7);
+      S.createFloatingText(S.player.x, S.player.y - 60, '◆ UN CRISTAL ◆', 0xd08cff);
+      sonar('potion_pick', 0.6, { rate: 0.8 });
       (f.cristales = f.cristales || {}).portal = true; S.saveStory();
       await e.esperar(800);
       // entra el Maestre Eloy (v4: con su dibujo, por la puerta de abajo y con la cámara siguiéndolo)
@@ -482,15 +517,22 @@
       sigue.remove();
       await e.camara(S, rx - 40, ry - 10, 600);
       eloy.setFlipX(false);
-      await e.dialogo(S, 'Maestre Eloy', ['Majestad.', '…Muchacho. Con ese cristal se puede abrir el paso al otro lado. Yo sé cómo.',
-        'Vení a mi biblioteca. Ahí hago el ritual y te mando. La princesa no tiene mucho tiempo.'], ek);
+      await e.dialogo(S, 'Maestre Eloy', ['Majestad.', '…Ese cristal. ¿Sabe lo que le acaba de dar?'], ek);
+      await e.dialogo(S, 'Rey Aldric', ['¿Algo… útil?'], 'king_idle');
+      S._n17Musica = 'cine_misterio';
+      await e.dialogo(S, 'Maestre Eloy', ['Es una de las llaves del Sello: el Cristal del Portal. Con él se abre un paso al otro lado, adonde se llevaron a la princesa.',
+        'Yo sé cómo abrirlo. Vení a mi biblioteca: ahí hago el ritual y te mando.', 'Pero del otro lado vas a estar solo. Y la princesa no tiene mucho tiempo.'], ek);
+      S.createFloatingText(S.player.x, S.player.y - 60, '◆ CRISTAL DEL PORTAL ◆', 0xd08cff);
+      sonar('quest_done', 0.7);
       await e.dialogo(S, 'Rey Aldric', ['¡Sí, sí, vayan! Tráiganla… y díganle que su padre… que su padre…'], 'king_idle');
       const sigue2 = S.time.addEvent({ delay: 30, loop: true, callback: () => { if (eloy.active) S.cameras.main.centerOn(eloy.x, eloy.y - 20); } });
       await e.caminar(S, eloy, PUERTA_AP.x, PUERTA_AP.y - 46, 55);
       await e.caminar(S, eloy, PUERTA_AP.x, PUERTA_AP.y + 26, 55);
       sigue2.remove();
+      sonar('door_close', 0.4) || sonar('ck_puerta', 0.4);
       eloy.setVisible(false);
     });
+    S.time.delayedCall(1700, () => { if (S._n17Musica === 'cine_misterio' || S._n17Musica === 'castillo_tension') S._n17Musica = null; });   // (que no asome 1 s el tema de la escena)
     S._ccRey = false;
     if (!ok) return;
     paso(S, 7, 'EL CRISTAL DEL PORTAL');

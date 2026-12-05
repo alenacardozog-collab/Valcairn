@@ -20,7 +20,13 @@
    (26/11, v2, visto en el video de las cinemáticas) La elección del juicio del Rey (ck_final.js) pasa las opciones como
    textos sueltos y los botones decían "undefined": ahora acepta textos o { t, d }.
    (29/11, v3, nota 10 de notas_para_corregir (9).json) El Libro de Héroes pasó al atril de la Biblioteca (ck_libro_heroes.js): Eloy
-   ya no lo ofrece al terminar de hablar; la primera vez avisa que está en el atril. Sin ck_libro_heroes.js, como antes. */
+   ya no lo ofrece al terminar de hablar; la primera vez avisa que está en el atril. Sin ck_libro_heroes.js, como antes.
+   (03/12, v4, pedido del dueño: "mejorá el cartel de toma de decisiones, cuando desterramos o eliminamos a Gaspar y el Rey,
+   hacelo más acorde a la estética del juego"): la elección es ahora una ventana como las del juego (marco de piedra y madera
+   con pergamino, la cinta "✦ DECISIÓN ✦" arriba, la pregunta en tinta), abajo al medio para que la escena se siga viendo,
+   con las opciones en botones de piedra (lo que va entre paréntesis o en d, abajo y más chico) y su número en una teclita.
+   La elegida brilla en dorado. Sin los emojis del texto (no van con el píxel). La de Gaspar (ck_capitulo3_castillo.js v6)
+   usa esta misma. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -34,37 +40,76 @@
   const esperar = ms => new Promise(r => setTimeout(r, ms));
   const ZFOSA = 'ed_cueva_fosa.main', CLARO = 'claro_de_las_bestias';
 
-  // ------------------------------------------------------------------ una elección con dos botones (como la de Gaspar)
-  const CSS = `#ck-elige{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);z-index:9000;display:flex;gap:14px;font-family:'CK Grenze',Grenze,Georgia,serif}
-#ck-elige button{min-width:220px;padding:10px 18px 8px;background:rgba(14,10,8,.92);color:#f6f0e4;border:1px solid #b0263f;box-shadow:0 0 0 1px #000,0 6px 0 rgba(0,0,0,.45);
-  font:700 19px 'CK Grenze',Grenze,Georgia,serif;letter-spacing:.06em;cursor:pointer;border-radius:0}
-#ck-elige button.sel,#ck-elige button:hover{background:#3a0f1c;border-color:#e2b04a;color:#ffe9b0}
-#ck-elige small{display:block;font:600 12px 'CK Grenze',Grenze,Georgia,serif;letter-spacing:.12em;color:#c9a978;margin-top:3px}
-#ck-elige-tit{position:absolute;left:50%;bottom:calc(22% + 70px);transform:translateX(-50%);z-index:9000;font:700 15px 'CK Grenze',Grenze,Georgia,serif;letter-spacing:.24em;color:#e2b04a;text-shadow:0 2px 0 #000;text-transform:uppercase;white-space:nowrap}`;
+  // ------------------------------------------------------------------ una elección con botones (la del Rey, la de Gaspar, el Libro)
+  // (v4) una ventana como las del juego: marco de piedra con pergamino, la cinta arriba y botones de piedra
+  const arte = n => (window.CK_UI2_ARTE && window.CK_UI2_ARTE[n] ? 'url("' + window.CK_UI2_ARTE[n] + '")' : 'none');
+  const CSS = () => `
+#ck-elige-caja{position:absolute;left:50%;bottom:max(14px,7%);transform:translateX(-50%);z-index:9000;width:min(760px,calc(100% - 32px));box-sizing:border-box;
+  padding:10px 26px 12px !important;text-align:center;font-family:var(--ck2-f,'CK Grenze'),Grenze,Georgia,serif;animation:ckeVa .35s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes ckeVa{from{opacity:0;transform:translate(-50%,24px) scale(.97)}to{opacity:1;transform:translate(-50%,0)}}
+#ck-elige-caja .cke-cinta{display:inline-block;margin:0 0 2px;font:700 13px var(--ck2-f,'CK Grenze'),Grenze,serif;letter-spacing:2px;color:#2e1d14;line-height:1;
+  border-style:solid;border-color:transparent;border-width:8px 40px 8px 16px;border-image:${arte('cinta')} 4 20 4 8 fill / 8px 40px 8px 16px stretch;image-rendering:pixelated;padding:0 6px}
+body #ck-elige-caja h3#ck-elige-tit{position:static;transform:none;white-space:normal;margin:2px 0 10px !important;font-size:26px !important;letter-spacing:.3px !important;
+  text-transform:none;color:#2e1d14 !important;text-shadow:0 1px 0 rgba(255,240,210,.6) !important}
+body #ck-elige-caja #ck-elige{position:static;transform:none;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+body #ck-elige-caja #ck-elige button{position:relative;flex:1 1 230px;max-width:340px;min-width:0;min-height:58px;padding:2px 6px 4px !important;font-size:19px !important;line-height:1.15;cursor:pointer}
+body #ck-elige-caja #ck-elige button .t{display:block}
+body #ck-elige-caja #ck-elige button small{display:block;margin-top:2px;font:600 13px var(--ck2-f,'CK Grenze'),Grenze,serif;letter-spacing:.06em;color:#d9c39a;-webkit-text-fill-color:#d9c39a;text-shadow:0 1px 0 #1b1517}
+body #ck-elige-caja #ck-elige button .n{position:absolute;left:-2px;top:-11px;min-width:22px;height:21px;line-height:16px;padding:0 4px;font:700 13px var(--ck2-f,'CK Grenze'),Georgia,serif;color:#ffe6a6;-webkit-text-fill-color:#ffe6a6;
+  text-shadow:0 1px 0 #000;background:#2b1d16;border:2px solid #7a5434;box-shadow:inset 0 -2px 0 #120b08,0 1px 0 rgba(0,0,0,.4);border-radius:2px;box-sizing:border-box}
+body #ck-elige-caja #ck-elige button.sel{filter:brightness(1.2) drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 0 9px rgba(255,214,130,.75)) !important;color:#ffe6a6 !important;-webkit-text-fill-color:#ffe6a6}
+#ck-elige-caja .cke-ayuda{margin-top:8px;font:600 13px var(--ck2-f,'CK Grenze'),Grenze,serif;color:#6b4a1c;letter-spacing:.04em}
+#ck-elige-caja .cke-ayuda b{display:inline-block;min-width:22px;padding:0 6px 1px;margin:0 2px;font-family:var(--ck2-f,'CK Grenze'),Georgia,serif;color:#ffe6a6;text-shadow:0 1px 0 #000;background:#2b1d16;border:2px solid #7a5434;box-shadow:inset 0 -2px 0 #120b08,0 1px 0 rgba(0,0,0,.4);border-radius:2px;box-sizing:border-box}
+body:not(.ck-ui2) #ck-elige-caja{background:linear-gradient(180deg,#e2c596,#cfab74);border:4px solid #4a3324}
+body:not(.ck-ui2) #ck-elige-caja #ck-elige button{background:#2e2522;color:#f3ead9;border:2px solid #8a7a6a}`;
+  // sin emojis ni símbolos sueltos al principio (no van con el píxel); "texto (aclaración)" → la aclaración va abajo
+  const limpiar = s => String(s == null ? '' : s).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim();
+  const partes = o => {
+    if (typeof o !== 'string') return { t: limpiar(o.t), d: limpiar(o.d || '') };
+    const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(limpiar(o));
+    return m ? { t: m[1], d: m[2] } : { t: limpiar(o), d: '' };
+  };
+  const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const elegir = (S, titulo, ops) => new Promise(r => {
-    if (!document.getElementById('ck-elige-css')) { const st = document.createElement('style'); st.id = 'ck-elige-css'; st.textContent = CSS; document.head.appendChild(st); }
-    ['ck-elige', 'ck-elige-tit'].forEach(id => { const o = document.getElementById(id); if (o) o.remove(); });
-    const host = document.getElementById('game-wrapper') || document.body;
-    const t = document.createElement('div'); t.id = 'ck-elige-tit'; t.textContent = titulo;
-    const box = document.createElement('div'); box.id = 'ck-elige';
+    let st = document.getElementById('ck-elige-css4');
+    if (!st) { st = document.createElement('style'); st.id = 'ck-elige-css4'; document.head.appendChild(st); }
+    st.textContent = CSS();
+    ['ck-elige-caja', 'ck-elige', 'ck-elige-tit'].forEach(id => { const o = document.getElementById(id); if (o) o.remove(); });
+    const host = document.fullscreenElement || document.getElementById('game-wrapper') || document.body;
+    const caja = document.createElement('div'); caja.id = 'ck-elige-caja'; caja.className = 'ck-win';
+    caja.innerHTML = '<div class="cke-cinta">✦ DECISIÓN ✦</div><h3 id="ck-elige-tit"></h3><div id="ck-elige"></div>' +
+      '<div class="cke-ayuda"><b>←</b><b>→</b> elegir · <b>Enter</b> confirmar</div>';
+    caja.querySelector('h3').textContent = limpiar(titulo);
+    const box = caja.querySelector('#ck-elige');
     let sel = 0, listo = false;
-    const bs = ops.map((o, i) => { const b = document.createElement('button'); b.innerHTML = (typeof o === 'string' ? o + '<small>' + (i + 1) + '</small>' : o.t + '<small>' + (i + 1) + ' · ' + o.d + '</small>'); b.onclick = () => fin(i); box.appendChild(b); return b; });
+    const bs = ops.map((o, i) => {
+      const q = partes(o), b = document.createElement('button');
+      b.type = 'button'; b.className = 'ck2-piedra';
+      b.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="t">' + escH(q.t) + '</span>' + (q.d ? '<small>' + escH(q.d) + '</small>' : '');
+      b.onclick = () => fin(i); b.onmouseenter = () => { sel = i; pintar(); };
+      box.appendChild(b); return b;
+    });
     const pintar = () => bs.forEach((b, i) => b.classList.toggle('sel', i === sel));
     const tecla = ev => {
-      if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { sel = Math.max(0, sel - 1); pintar(); }
-      else if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { sel = Math.min(ops.length - 1, sel + 1); pintar(); }
+      if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { sel = Math.max(0, sel - 1); pintar(); son('ui_hover', 0.4) || son('ui_click', 0.3); }
+      else if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { sel = Math.min(ops.length - 1, sel + 1); pintar(); son('ui_hover', 0.4) || son('ui_click', 0.3); }
       else if (/^[1-9]$/.test(ev.key) && +ev.key <= ops.length) fin(+ev.key - 1);
       else if (ev.key === 'Enter' || ev.key === 't' || ev.key === 'T' || ev.key === ' ') fin(sel);
       else return;
       ev.preventDefault(); ev.stopPropagation();
     };
-    const fin = i => { if (listo) return; listo = true; window.removeEventListener('keydown', tecla, true); box.remove(); t.remove(); S._overlay = null; son('ui_click', 0.8); r(i); };
-    host.appendChild(t); host.appendChild(box); pintar();
+    const fin = i => { if (listo) return; listo = true; window.removeEventListener('keydown', tecla, true); caja.remove(); S._overlay = null; son('ui_click', 0.8); r(i); };
+    host.appendChild(caja); pintar();
     S._overlay = 'ck_elige';
     if (S.player && S.player.setVelocity) S.player.setVelocity(0, 0);
     setTimeout(() => window.addEventListener('keydown', tecla, true), 250);
     window.CK_ELEGIR_ACTUAL = fin;           // (para las pruebas)
   });
+  // (v4) con la elección abierta, Escape no hace nada (antes el juego buscaba una ventana "ck_elige" que no existe y fallaba)
+  try {
+    const co0 = P.closeOverlay;
+    if (co0 && !co0._ckElige) { P.closeOverlay = function () { if (this._overlay === 'ck_elige') return; return co0.apply(this, arguments); }; P.closeOverlay._ckElige = true; }
+  } catch (e) {}
 
   // ------------------------------------------------------------------ (33) la luz de la Fosa
   const LUZ = { x: 283, y: 242, salida: [262, 226, 306, 258] };

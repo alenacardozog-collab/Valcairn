@@ -37,8 +37,12 @@
   const cuadroEnemigos = S => {
     const V = window.CK_VFX; if (!V || !S.enemies) return;
     const now = S.time.now;
-    S.enemies.getChildren().forEach(e => {
-      const vivo = e.active && !e.isDead;
+    // (03/12, prueba final) también los que ya salieron del grupo con un estado puesto: antes sólo se recorría el grupo y,
+    // si a una bestia la sacaban (vencida o destruida) mientras ardía o sangraba, su ícono quedaba flotando para siempre
+    const lista = new Set(S.enemies.getChildren());
+    if (S._ckEstVig) S._ckEstVig.forEach(e => lista.add(e));
+    lista.forEach(e => {
+      const vivo = e.active && !e.isDead && S.enemies.contains(e);
       const st = e._ckSt || (e._ckSt = { fx: {}, ic: {} });
       const activos = [];
       ORDEN.forEach(k => {
@@ -56,7 +60,12 @@
         im.setPosition(e.x + (i - (n - 1) / 2) * 15, y);
         im.setAlpha(resto < 1000 ? (Math.floor(now / 120) % 2 ? 0.35 : 1) : 1);
       });
-      if (!vivo && !activos.length) { e._ckSt = null; }
+      const vig = S._ckEstVig || (S._ckEstVig = new Set());
+      if (!vivo && !activos.length) {
+        Object.keys(st.ic).forEach(k => { try { st.ic[k].destroy(); } catch (er) {} });
+        Object.keys(st.fx).forEach(k => { try { st.fx[k].destroy(); } catch (er) {} });
+        e._ckSt = null; vig.delete(e);
+      } else if (Object.keys(st.ic).length || Object.keys(st.fx).length) vig.add(e);
     });
   };
 

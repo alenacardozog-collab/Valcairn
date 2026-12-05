@@ -6,10 +6,11 @@
 /* (29/11) el adelanto del Capítulo 2 es la Frontera Orca (antes: "Las Torres de Escarcha · Próximamente"). */
 /* (29/11, v3) con ck_entre_capitulos.js (el interludio entre el Capítulo 1 y el 2) el adelanto ya no manda a ver al Rey: "la
    princesa anda sola por San Roque" (el cartel de objetivo dice adónde ir). */
+/* (03/12, v4) el autor es Alen Cardozo. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
-  const AUTOR = 'CastleKnight';      // ← poné acá tu nombre (o el del equipo) para los créditos
+  const AUTOR = 'Alen Cardozo';      // (03/12, v4) el autor (ck_final.js pone su lista completa encima)
   const CREDITOS = [
     ['Un juego de', AUTOR],
     ['Hecho con', 'el Taller de CastleKnight y Phaser 3'],

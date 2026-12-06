@@ -36,7 +36,19 @@
    - CK_PARTIDAS.antesDeEvento(escena): autoguardado justo antes de una escena, un jefe o una batalla (ck_reintentar.js lo
      llama), con el autoguardado prendido; no más de uno cada 8 s.
    - CK_PARTIDAS.cargarDesde(escena, i | 'auto'): carga una ranura o el autoguardado desde el juego (el cartel de CAÍSTE),
-     igual que CONTINUAR: todo vuelve a como estaba en ese guardado. lugarTexto y hace, para mostrar los guardados. */
+     igual que CONTINUAR: todo vuelve a como estaba en ese guardado. lugarTexto y hace, para mostrar los guardados.
+   v10 (05/12, chequeo de entrega: "el reiniciar al morir que cargue no directo en la pelea sino antes de eso"):
+   - CALMA DE VERDAD: entre oleada y oleada (los limos de la noche: 1,8 s sin bestias) o entre la escena de una emboscada y
+     la pelea, el momento parecía tranquilo y podía quedar ahí el autoguardado o la foto segura: reintentar volvía al medio
+     del evento. Ahora ni el autoguardado ni la foto segura se toman hasta que pasaron 6 s seguidos sin pelea y 3,5 s sin
+     escena. Las oleadas de limos cuentan como pelea de punta a punta (enPelea).
+   - CK_PARTIDAS.puntoDeControl(escena): para los eventos por partes que SÍ saben retomar (el Coliseo, ronda por ronda):
+     autoguarda en el acto, sin esperar la calma (antes caía entre ronda y ronda sólo si justo daba el tiempo).
+   - LA LLEGADA SIEMPRE DEJA SU PUNTO: en los mapas con una bestia quieta a menos de 320 px de la entrada (la Fosa: un huargo
+     a 274) el autoguardado de "llegar a otro lugar" no caía nunca, y al morir ahí se volvía al mapa de antes. Recién
+     llegado y parado en la entrada, una bestia quieta no cuenta (cargar eso es lo mismo que entrar caminando, con la misma
+     protección de llegada); sí cuentan las que persiguen o atacan, las que están encima (200 px), un jefe con barra o una
+     escena desde que llegaste. */
 (function () {
   if (typeof MainGameScene === 'undefined' || typeof SAVE_KEY === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -51,8 +63,10 @@
     } catch (e) {}
     return [null, null, null];
   };
+  let ultEscrito = 0;                     // (05/12) cuándo se escribió el último guardado (ranura o autoguardado)
   const escribir = a => {
     try {
+      ultEscrito = performance.now();
       localStorage.setItem(K, JSON.stringify(a));
     } catch (e) {}
   };
@@ -64,7 +78,7 @@
   // (v3) el autoguardado va en su propia ranura (así no pisa los puntos que elegiste a mano)
   const KA = 'castleknight_autoguardado_v1';
   const leerAuto = () => { try { const a = JSON.parse(localStorage.getItem(KA) || 'null'); return llena(a) ? a : null; } catch (e) { return null; } };
-  const escribirAuto = a => { try { if (a) localStorage.setItem(KA, JSON.stringify(a)); else localStorage.removeItem(KA); } catch (e) {} };
+  const escribirAuto = a => { try { if (a) { ultEscrito = performance.now(); localStorage.setItem(KA, JSON.stringify(a)); } else localStorage.removeItem(KA); } catch (e) {} };
   const autoPrendido = () => { try { const O = window.CK_OPCIONES && CK_OPCIONES.O; return !O || O.autoguardado !== false; } catch (e) { return true; } };
   // la primera vez: las partidas viejas (una por héroe) pasan a las ranuras
   (function migrar() {
@@ -348,6 +362,78 @@
       avisoEl.classList.add('on'); clearTimeout(avisoEl._t); avisoEl._t = setTimeout(() => avisoEl.classList.remove('on'), 2200);
     } catch (e) {}
   };
+  // (05/12, pedido del dueño: "en Brumavieja, cuando me emboscan los esqueletos, si me matan reaparezco peleando si le doy
+  // reintentar; al morir y reintentar debo ir hasta el último checkpoint, en todos los mapas y eventos de pelea") el
+  // autoguardado nunca se hace con una pelea cerca o empezando: sin jefe con barra, sin batalla de Bruno, sin emboscada en
+  // curso, sin bestias persiguiendo, atacando o a menos de 320 px. Y cada 2,5 s, en un momento así, queda una foto segura
+  // (la historia y el lugar): el autoguardado de "antes de un evento" usa la de unos segundos antes y lejos de donde
+  // empieza, así reintentar arranca antes del evento y no en el medio.
+  const enPelea = (s, sinQuietas) => {      // (v10) sinQuietas: no cuentan las bestias quietas cerca (la entrada de un mapa)
+    try {
+      if (s._ckBat || (s._ckBruma && !s._ckBruma.fin) || (s._cgMuro && s._cgMuro.fase) || s._ccPelea && !s._ccPelea.fin) return true;
+      // (v10) las oleadas de limos de la noche, también en la pausa entre una y otra
+      const L = s._ckLimos; if (L && !L.terminado && ((L.vivos && L.vivos.some(e => e.active && !e.isDead)) || s.time.now < (L.espera || 0) + 3000)) return true;
+      const B = window.CK_BARRAS, j = B && B.activa && B.activa(); if (j && j.active && !j.isDead) return true;
+      const px = s.player.x, py = s.player.y;
+      const peleando = e => e.state === 'chase' || e.state === 'rising' || e.isAttacking || /^ck/.test(e.state || '');
+      return !!(s.enemies && s.enemies.getChildren().some(e => {
+        if (!e.active || e.isDead || e._ckAliado || e.state === 'dormant') return false;
+        const d = Math.hypot(e.x - px, e.y - py);
+        return (!sinQuietas && d < 320) || (d < 700 && peleando(e));
+      }));
+    } catch (e) { return false; }
+  };
+  const seguro = s => tranquilo(s) && !enPelea(s);
+  // (v10) la calma: cuándo fue la última pelea y la última escena (se mira 5 veces por segundo). Un momento "seguro" suelto
+  // no alcanza: puede ser la pausa entre dos oleadas, o el segundo que va de la escena de una emboscada a la pelea
+  const CALMA_PELEA = 6000, CALMA_ESCENA = 3500;
+  let ultPelea = -1e9, ultViva = -1e9, ultEscena = -1e9, ultMirada = 0;
+  const mirarCalma = s => {
+    const now = performance.now(); if (now - ultMirada < 200) return; ultMirada = now;
+    if (s._ckEscena || document.body.classList.contains('ck-escena')) ultEscena = now;
+    if (s.isDead || enPelea(s)) ultPelea = now;
+    if (s.isDead || enPelea(s, true)) ultViva = now;
+  };
+  // (v10) recién llegado a un lugar: parado en la entrada (a menos de 140 px de donde apareció), en los primeros 20 s, sin
+  // escena ni pelea de verdad desde que llegó. A = s._ckAuto (lleg = { t, l } lo anota autoVigilar al cambiar de lugar)
+  const enLlegada = s => {
+    const g = s._ckAuto && s._ckAuto.lleg; if (!g) return false;
+    const now = performance.now();
+    if (now - g.t > 20000 || ultViva > g.t || ultEscena > g.t || !tranquilo(s) || enPelea(s, true)) return false;
+    const l = lugarActual(s); if (!l) return false;
+    if (!g.l) g.l = l;                          // dónde quedó parado al destaparse el lugar
+    return l.zona === g.l.zona && Math.hypot(l.x - g.l.x, l.y - g.l.y) < 140;
+  };
+  const enCalma = s => { const now = performance.now(); return seguro(s) && now - ultPelea >= CALMA_PELEA && now - ultEscena >= CALMA_ESCENA; };
+  const SEGUROS = []; let ultSeguro = 0;
+  const tomarSeguro = s => {
+    if (s.isDead) { SEGUROS.length = 0; return; }       // al caer, lo de antes ya no sirve (reintentar carga otra historia)
+    const now = performance.now(); if (now - ultSeguro < 2500) return; ultSeguro = now;
+    if (activa === null || s._gameMode !== 'campaign' || !s.story || PRUEBA() || nueva || !enCalma(s)) return;
+    const l = lugarActual(s); if (!l) return;
+    const copia = copiaHistoria(s); if (!copia) return;
+    SEGUROS.push({ t: now, ref: s.story, zona: s.currentZoneKey ? s.currentZoneKey() : '', l, copia, heroe: s.playerHero, hora: s.dayClock || 0 });
+    if (SEGUROS.length > 24) SEGUROS.shift();
+  };
+  // la foto segura para un evento que empieza: de esta misma zona y esta misma historia (no de antes de cargar), más nueva
+  // que el último guardado, de 1,5 s antes o más; la última que esté a 140 px o más de acá, y si no hay ninguna tan lejos,
+  // la más vieja de la zona. Si no hay ninguna, no se autoguarda (reintentar vuelve al guardado de antes, que es anterior
+  // al evento)
+  const seguroAntes = s => {
+    const now = performance.now(), z = s.currentZoneKey ? s.currentZoneKey() : '', l = lugarActual(s);
+    const L = SEGUROS.filter(x => x.ref === s.story && x.zona === z && x.t > ultEscrito && now - x.t >= 1500 && now - x.t < 300000);
+    if (!L.length) return null;
+    const lejos = L.filter(x => !l || Math.hypot(x.l.x - l.x, x.l.y - l.y) >= 140);
+    return lejos.length ? lejos[lejos.length - 1] : L[0];
+  };
+  const autoguardarSeguro = (s, f) => {
+    if (!autoPrendido() || activa === null || s._gameMode !== 'campaign' || !s.story || !conTotems() || PRUEBA() || nueva || !f) return false;
+    const copia = JSON.parse(JSON.stringify(f.copia)); copia.savedAt = Date.now();
+    escribirAuto({ nombre: s._ckNombre || 'Partida', heroe: f.heroe, story: copia, fecha: Date.now(), lugar: f.l, hora: f.hora, tiempo: total(s), de: activa, auto: true, seguro: true });
+    const a = leerAuto(), ok = !!(a && a.story && a.story.savedAt === copia.savedAt);
+    if (ok) { aviso(); ponerContinuar(); }
+    return ok;
+  };
   const autoguardar = s => {
     if (!autoPrendido() || activa === null || s._gameMode !== 'campaign' || !s.story || !conTotems() || PRUEBA() || nueva) return false;
     const l = lugarActual(s); if (!l) return false;
@@ -362,9 +448,11 @@
     const A = s._ckAuto; if (!A || !autoPrendido()) return;
     const now = performance.now(), z = s.currentZoneKey ? s.currentZoneKey() : '';
     if (s.story.step !== A.paso) { A.paso = s.story.step; A.pend = Math.max(A.pend, now + 2500); }
-    if (z && z !== A.zona && !s._doorTransition) { if (A.zona !== null) A.pend = Math.max(A.pend, now + 3000); A.zona = z; }
+    if (z && z !== A.zona && !s._doorTransition) { if (A.zona !== null) { A.pend = Math.max(A.pend, now + 3000); A.lleg = { t: now, l: null }; } A.zona = z; }
     if (!A.pend && now - A.ult > 240000 && sinGuardar(s)) A.pend = now;
-    if (A.pend && now >= A.pend && tranquilo(s)) { A.pend = 0; A.ult = now; autoguardar(s); }
+    mirarCalma(s);
+    tomarSeguro(s);
+    if (A.pend && now >= A.pend && (enCalma(s) || enLlegada(s))) { A.pend = 0; A.ult = now; A.lleg = null; autoguardar(s); }
   };
 
   // ------------------------------------------------------------------ (v3) elegir la ranura al guardar (carteles y camas)
@@ -788,12 +876,26 @@ body #ck-ranuras .modal-card{max-width:min(980px,96vw) !important;width:96% !imp
     try {
       if (!s || s._gameMode !== 'campaign' || !s.story || s.isDead || s._ckEscena || s._ckLlegando || s._doorTransition || s._ckCargando) return false;
       const now = performance.now(); if (now - ultEvento < 8000) return false;
-      if (!autoguardar(s)) return false;
+      // (05/12) la foto de unos segundos antes, lejos de donde empieza el evento (nunca este momento: puede ser el que lo dispara)
+      const f = seguroAntes(s);
+      if (!f || !autoguardarSeguro(s, f)) return false;
       ultEvento = now; if (s._ckAuto) s._ckAuto.ult = now;
+      return true;
+    } catch (e) { return false; }
+  };
+  // (v10) el punto de control de un evento por partes que sabe retomar (el Coliseo, al caer cada campeón): se autoguarda en
+  // el acto, sin esperar la calma. El que llama responde de que la historia de este instante se puede cargar
+  const puntoDeControl = s => {
+    try {
+      if (!s || s._gameMode !== 'campaign' || !s.story || s.isDead || s._ckLlegando || s._doorTransition || s._ckCargando) return false;
+      if (!autoguardar(s)) return false;
+      const now = performance.now(); ultEvento = now; if (s._ckAuto) { s._ckAuto.ult = now; s._ckAuto.pend = 0; }
       return true;
     } catch (e) { return false; }
   };
   window.CK_PARTIDAS = { leer, ultima, activa: () => activa, abrir: () => abrir(escenaActual()),
     guardarAqui, ranura: () => (activa === null ? null : leer()[activa]), lugarActual, sinGuardar, llegada, firma,
-    guardarEn, pintarGuardar, elegirYGuardar, autoguardar, leerAuto, autoPrendido, cargarDesde, antesDeEvento, lugarTexto, hace };
+    guardarEn, pintarGuardar, elegirYGuardar, autoguardar, leerAuto, autoPrendido, cargarDesde, antesDeEvento, lugarTexto, hace,
+    seguro, enPelea, enCalma, puntoDeControl, seguros: () => SEGUROS.length,
+    _ranura: i => { activa = i; nueva = null; } };   // (05/12) _ranura: sólo para las pruebas automáticas
 })();

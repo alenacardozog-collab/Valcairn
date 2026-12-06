@@ -28,7 +28,7 @@ const KEYBIND_DEFINITIONS = [
   { id: 'moveLeft', label: 'Mover Izquierda', desc: 'Desplazarse al oeste (A / Flecha Izquierda)' },
   { id: 'moveRight', label: 'Mover Derecha', desc: 'Desplazarse al este (D / Flecha Derecha)' },
   { id: 'attack', label: 'Ataque Principal', desc: 'Combo melee de espada / Hechizo arcano (J)' },
-  { id: 'special', label: 'Ataque Especial', desc: 'Disparo con arco / Bola de Fuego (K)' },
+  { id: 'special', label: 'Ataque Especial', desc: 'Lancent: disparo con arco, mantener para apuntar y cargar — Horos: bola de fuego (K)' },
   { id: 'run', label: 'Correr', desc: 'Mantener para correr más rápido (Shift)' },
   { id: 'dash', label: 'Dash Evasivo', desc: 'Deslizamiento rápido o Teletransporte (Espacio) — Usa 50% Stamina' },
   { id: 'spin', label: 'Giro / Trueno', desc: 'Lancent: torbellino doble (35% Stamina) — Horos: trueno en área (45% Stamina)' },

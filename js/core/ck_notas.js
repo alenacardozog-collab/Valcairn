@@ -205,6 +205,9 @@
   const cuando = S => {
     quitar(S);
     const z = S.currentZoneKey(), t0 = Date.now();
+    // (05/12) se arma debajo de la pantalla de carga o del fundido, no después (aparecía de golpe con el mapa ya a la vista)
+    const M = window.CK_CARGA_MEDIDA;
+    if (M && M.cuandoArmado && M.cuandoArmado(S, () => poner(S))) return;
     const iv = setInterval(() => {
       if (!S.player || S.currentZoneKey() !== z || Date.now() - t0 > 12000) { clearInterval(iv); return; }
       if (S._doorTransition || document.querySelector('.ck-carga.on, #ck-carga.on')) return;

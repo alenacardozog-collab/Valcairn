@@ -605,6 +605,9 @@
       const c = col(s);
       if (enemy._colRonda !== undefined && enemy._colRonda === c.ronda) {
         c.ronda++; this.saveStory && this.saveStory(); this.updateObjective && this.updateObjective();
+        // (05/12) punto de control de la ronda: si caés en la que sigue, reintentar vuelve acá (la arena vacía, antes de que
+        // Grushak presente al próximo) y no al principio del Coliseo ni al medio de una pelea
+        try { if (!this.isDead && window.CK_PARTIDAS && CK_PARTIDAS.puntoDeControl) CK_PARTIDAS.puntoDeControl(this); } catch (e2) {}
         this.health = Math.min(this.maxHealth, this.health + 2); this.updateHUD && this.updateHUD();
         this.time.delayedCall(800, () => this.player && this.createFloatingText(this.player.x, this.player.y - 46, '+2 ♥  ¡El público ruge!', 0x86efac));
         this.time.delayedCall(2200, () => entreRondas(this, c.ronda));

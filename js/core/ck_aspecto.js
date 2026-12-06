@@ -10,6 +10,11 @@
    - Centrado de verdad: si queda franja (una ventana más angosta que 4:3 o más ancha que 21:9), es pareja de los dos lados.
    - Las reglas de pantalla completa sin estirar (index.html, ck_solo_juego.js, ck_movil.js) medían el lienzo con 16:10 fijo:
      ahora usan la proporción del juego (la variable --ck-asp).
+   (05/12, chequeo de entrega: "el tamaño de los personajes según el mapa, que sea acorde") EL ACERCAMIENTO DE LA ALDEA NO SE
+   LLEVA A LOS OTROS MAPAS: al salir de la aldea caminando, el mapa que seguía tomaba el zoom de la aldea ya acercado (1,67 en
+   16:9, 1,9 en 2:1, 2,25 en 21:9) y todo se veía más grande; al llegar al mismo mapa con CONTINUAR o REINTENTAR se veía a 1,5.
+   El mismo mapa, dos tamaños según por dónde se llegaba (y según la forma de la ventana). Ahora los mapas al aire libre
+   arrancan siempre del zoom de diseño (1,5), se llegue como se llegue; la aldea sigue acercándose lo justo.
    Va DESPUÉS de game.js (cambia el ancho antes de que arranque el juego). Borrar su línea de index.html vuelve al 960×600. */
 (function () {
   if (typeof config === 'undefined' || !config.scale) return;
@@ -45,6 +50,7 @@
   // nunca se ve el vacío alrededor de un mapa: la aldea mide 640 de ancho y con la cámara a 1,5 llenaba justo los 960; más
   // ancho se veía una franja oscura a la derecha. Si la vista queda más grande que los límites de la cámara, la cámara se
   // acerca lo justo (en 960×600 no cambia nada). No en el modo desarrollador ni en el Estudio, que alejan a mano.
+  let ult = null;      // (05/12) el último acercamiento hecho acá: { base: el zoom que tenía, aj: el que quedó }
   const ajustarZoom = S => {
     const c = S && S.cameras && S.cameras.main;
     if (!c || !c.useBounds || S.devModeEnabled || S.studioOn) return;
@@ -54,10 +60,10 @@
     if (c._ckZf != null && Math.abs(c.zoom - c._ckZf) > 0.002) { c._ckZ0 = null; c._ckZf = null; }
     if (c.zoom < z - 0.002) {
       if (c._ckZ0 == null) c._ckZ0 = c.zoom;
-      c.setZoom(z); c._ckZf = z;
+      c.setZoom(z); c._ckZf = z; ult = { base: c._ckZ0, aj: z };
     } else if (c._ckZ0 != null && c.zoom > Math.max(c._ckZ0, z) + 0.002) {
       // la ventana se angostó: vuelve hacia el zoom que tenía
-      const n = Math.max(c._ckZ0, z); c.setZoom(n); c._ckZf = n;
+      const n = Math.max(c._ckZ0, z); c.setZoom(n); c._ckZf = n; ult = { base: c._ckZ0, aj: n };
       if (n === c._ckZ0) { c._ckZ0 = null; c._ckZf = null; }
     }
   };
@@ -68,6 +74,18 @@
       const r = up0 ? up0.apply(this, arguments) : undefined;
       try { ajustarZoom(this); } catch (e) {}
       return r;
+    };
+  }
+  // (05/12) el zoom que se recuerda al salir de la aldea ("para la vuelta") es también el zoom base del mapa al que se va:
+  // si era el acercado de acá, se anota el de diseño. A la vuelta la aldea arranca del de diseño y se vuelve a acercar sola.
+  if (typeof MainGameScene !== 'undefined' && MainGameScene.prototype.showInteriorArea) {
+    const sia0 = MainGameScene.prototype.showInteriorArea;
+    MainGameScene.prototype.showInteriorArea = function () {
+      try {
+        const R = this._interiorReturn;
+        if (R && R.zoom && ult && ult.base > 0 && Math.abs(R.zoom - ult.aj) < 0.01) R.zoom = ult.base;
+      } catch (e) {}
+      return sia0.apply(this, arguments);
     };
   }
   window.CK_ASPECTO = { anchoPara, acomodar, ajustarZoom, ALTO };

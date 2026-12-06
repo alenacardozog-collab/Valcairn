@@ -1,6 +1,6 @@
 'use strict';
 /* Árbol de habilidades (24/10, pedido del dueño).
-   Cada héroe tiene 3 ramas según su rol. Se gana 1 punto por nivel (y uno de arranque). Los nodos suben de rango
+   Cada héroe tiene 3 ramas según su rol. Se gana 1 punto por nivel (desde el 05/12, sin el de arranque). Los nodos suben de rango
    (●○○) y algunos desbloquean habilidades nuevas: proyectiles, golpes y sistemas de combate. Las habilidades nuevas se
    usan con R (la que esté marcada con R en el árbol; la última que se desbloquea queda puesta sola).
    - H abre el árbol (y desde la pausa: "Habilidades"). Flechas para moverse, Enter para subir el nodo, H o Esc cierra.
@@ -25,7 +25,7 @@
       nombre: 'Lancent', ramas: [
         { id: 'arco', nombre: 'Arquero', color: '#3f7d3a', nodos: [
           { id: 'punta', n: 'Punta de acero', ic: 'flecha', max: 3, req: 0, d: r => `Cada flecha tiene ${r * 30}% de chance de hacer +1 de daño.` },
-          { id: 'triple', n: 'Flecha triple', ic: 'triple', max: 1, req: 1, d: () => 'El disparo con arco suelta tres flechas en abanico.' },
+          { id: 'triple', n: 'Flecha triple', ic: 'triple', max: 1, req: 1, d: () => 'Con el arco cargado del todo (mantené el disparo hasta que la mira se ponga dorada), salen tres flechas en abanico.' },
           { id: 'perfora', n: 'Flecha perforante', ic: 'perfora', max: 2, req: 2, d: r => `Las flechas atraviesan ${r} enemigo${r > 1 ? 's' : ''} antes de clavarse.` },
           { id: 'lluvia', n: 'Lluvia cerrada', ic: 'lluvia', max: 2, req: 3, d: r => `La lluvia de flechas cae con ${r * 5} flechas más y cubre más lugar.` },
           { id: 'explosiva', n: 'Flecha explosiva', ic: 'explosion', max: 1, req: 4, tipo: 'a', d: () => 'Nueva (R): una flecha que estalla al pegar y lastima a todos alrededor (2 de daño). 40 de aguante, 8 s.' }
@@ -117,7 +117,9 @@
   const del = (S, h) => { const H = hab(S); if (!H) return {}; return (H[h] = H[h] || {}); };
   const rg = (S, id, h) => { h = h || S.playerHero; if (!activo(S) || !ARBOL[h]) return 0; return del(S, h)[id] || 0; };
   const gastados = (S, h, ramaId) => { const t = del(S, h); const A = ARBOL[h]; let n = 0; A.ramas.forEach(r => { if (ramaId && r.id !== ramaId) return; r.nodos.forEach(x => (n += t[x.id] || 0)); }); return n; };
-  const puntos = (S, h) => Math.max(0, ((S.story && S.story.level) || 1) - 1 + 1 - gastados(S, h));
+  // (05/12, pedido del dueño: "que para el árbol de habilidades sea un poco más difícil desbloquear mejoras") ya no hay punto
+  // de arranque: el primero llega con el nivel 2 (antes Lancent y los demás podían aprender algo apenas empezaban)
+  const puntos = (S, h) => Math.max(0, ((S.story && S.story.level) || 1) - 1 - gastados(S, h));
   const puede = (S, h, rama, n) => { const r = del(S, h)[n.id] || 0; if (practica(S)) return r < n.max; return r < n.max && puntos(S, h) > 0 && gastados(S, h, rama.id) >= n.req; };
   const abiertoN = (S, h, rama, n) => practica(S) || gastados(S, h, rama.id) >= n.req;
   const subir = (S, h, id) => {
@@ -258,7 +260,7 @@
   const sa0 = P.shootArrow;
   P.shootArrow = function () {
     if (!activo(this) || this.playerHero !== 'soldier' || this._ckSinExtra) return sa0.apply(this, arguments);
-    const tri = rg(this, 'triple');
+    const tri = rg(this, 'triple') && (window.CK_ARCO_CARGADO ? !!(this._ckArcoCargado && this._ckArcoCargado.lleno) : true);   // (05/12) sólo con el arco cargado del todo (ck_arco_cargado.js)
     const ls = nuevos(this, () => { sa0.apply(this, arguments); if (tri) { sa0.apply(this, arguments); sa0.apply(this, arguments); } });
     if (tri && ls.length === 3) { girar(ls[1], -0.2); girar(ls[2], 0.2); }
     const pf = rg(this, 'perfora');

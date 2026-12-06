@@ -12,7 +12,15 @@
    - Puertas de casas y salas (sin pantalla de carga): el negro del fundido se queda hasta que la sala está armada
      (tope 1,5 s), así no se ven cosas apareciendo.
    CK_CARGA_MEDIDA.ultimas guarda las últimas mediciones (mapa, ms, cambios). Borrar la línea de index.html lo saca
-   (la pantalla de carga vuelve a sus 6 s). */
+   (la pantalla de carga vuelve a sus 6 s).
+   v2 (05/12, chequeo de entrega: "que todo cargue bien… las transiciones de mapa con la espera correcta"):
+   - LO QUE LLEGABA TARDE: las llamas vivas (ck_fuegos_vivos.js), la niebla, el humo y los brillos (ck_ambiente_mapas.js),
+     los libros (ck_lecturas.js) y las notas (ck_notas.js) esperaban a que la pantalla de carga o el fundido TERMINARAN para
+     ponerse: aparecían de golpe entre 0,3 y 0,8 s después de destaparse el mapa (medido en los 51 mapas). Justo el "flick"
+     que esta espera venía a evitar.
+   - CK_CARGA_MEDIDA.cuandoArmado(escena, fn): corre fn cuando el lugar ya está armado (pasó su TIEMPO y lleva 250 ms sin
+     cosas nuevas) pero TODAVÍA TAPADO. Todas las que se piden en la misma entrada corren juntas. La tapa (esperar) no se
+     levanta mientras haya alguna pendiente, y después les da 200 ms para asentarse. Si el lugar cambia antes, no corren. */
 (function () {
   if (typeof MainGameScene === 'undefined') return;
   const P = MainGameScene.prototype;
@@ -36,6 +44,34 @@
     if (S.children) for (const o of S.children.list) if (o.type !== 'Text') n++;
     return { n, t };
   };
+  const zonaDe = S => { try { return S.currentZoneKey ? S.currentZoneKey() : ''; } catch (e) { return ''; } };
+  /** (v2) Corre fn con el lugar ya armado y todavía tapado (ver arriba). Devuelve false si no se pudo anotar. */
+  const ARMADO_QUIETO = 250, ARMADO_TOPE = 1300, ASIENTO = 200;
+  const cuandoArmado = (S, fn) => {
+    if (!S || typeof fn !== 'function') return false;
+    const z = zonaDe(S);
+    let C = S._ckArmar;
+    if (C && !C.hecho && C.z === z) { C.fns.push(fn); return true; }
+    if (C && !C.hecho) { C.hecho = true; C.hechoEn = performance.now(); clearInterval(C.iv); }   // quedó una de otro lugar: se descarta
+    C = S._ckArmar = { z, fns: [fn], hecho: false, hechoEn: 0, iv: 0 };
+    const t0 = performance.now(), piso = (TIEMPO[idDe(S)] || 0) + 60;
+    let ult = firma(S), ultCambio = t0;
+    const fin = corre => {
+      if (C.hecho) return;
+      clearInterval(C.iv);
+      if (corre) C.fns.forEach(f => { try { f(); } catch (e) { console.warn('[carga medida] armado', e); } });
+      C.hecho = true; C.hechoEn = performance.now(); C.fns = [];
+    };
+    C.iv = setInterval(() => {
+      if (C.hecho) { clearInterval(C.iv); return; }
+      if (!S.player || !S.sys || !S.sys.isActive() || zonaDe(S) !== z) { fin(false); return; }
+      const f = firma(S), now = performance.now(), t = now - t0;
+      if (Math.abs(f.n - ult.n) >= SALTO || f.t - ult.t >= 2) ultCambio = now;
+      ult = f;
+      if (t >= piso + ARMADO_TOPE || (t >= piso && now - ultCambio >= ARMADO_QUIETO)) fin(true);
+    }, 50);
+    return true;
+  };
   /** Espera a que el mapa termine de armarse y llama listo(ms). o = { min, max }. */
   const esperar = (S, listo, o) => {
     o = o || {};
@@ -47,10 +83,13 @@
     const iv = setInterval(() => {
       if (hecho) return;
       const f = firma(S), now = performance.now();
-      if (Math.abs(f.n - ult.n) >= SALTO || f.t - ult.t >= 2) { ultCambio = now; cambios.push([Math.round(now - t0), f.n - ult.n, f.t - ult.t]); }
+      // (v2) lo que se arma debajo de la tapa (cuandoArmado): mientras falte, no se destapa; lo que ponen esas piezas no
+      // cuenta como "el mapa sigue cambiando" (ya se sabe qué es), sólo se les da un momento para asentarse
+      const C = S._ckArmar, falta = !!(C && !C.hecho), propio = !!(C && C.hecho && now - C.hechoEn < 150);
+      if (!propio && (Math.abs(f.n - ult.n) >= SALTO || f.t - ult.t >= 2)) { ultCambio = now; cambios.push([Math.round(now - t0), f.n - ult.n, f.t - ult.t]); }
       ult = f;
-      const t = now - t0;
-      if (t >= max || (t >= piso && now - ultCambio >= quieto)) {
+      const t = now - t0, asentado = !C || !C.hecho || now - C.hechoEn >= ASIENTO;
+      if (t >= max || (!falta && asentado && t >= piso && now - ultCambio >= quieto)) {
         hecho = true; clearInterval(iv);
         const m = { id, ms: Math.round(t), ultimo: Math.round(ultCambio - t0), cambios };
         ultimas.unshift(m); ultimas.length = Math.min(ultimas.length, 30);
@@ -94,5 +133,5 @@
       return r;
     });
   };
-  window.CK_CARGA_MEDIDA = { TIEMPO, esperar, ultimas, idDe };
+  window.CK_CARGA_MEDIDA = { TIEMPO, esperar, cuandoArmado, ultimas, idDe };
 })();

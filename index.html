@@ -2,6 +2,19 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <!-- (05/12, pedido del dueño: "la versión que está en el repositorio web tiene activo el botón de práctica") Este archivo es
+       la versión de TRABAJO (con PRÁCTICA, el Creador de Mapas y las teclas de prueba). La web del repositorio (GitHub Pages)
+       abre index.html por defecto: publicado ahí, salta solo a Valcairn.html, la versión de entrega. En la PC (localhost o
+       abriendo el archivo) no cambia nada. Para ver la de trabajo en la web igual: index.html?trabajo=1 -->
+  <script>
+    (function () {
+      try {
+        if (/(^|\.)github\.io$/i.test(location.hostname) && !/[?&]trabajo=1(&|$)/.test(location.search)) {
+          location.replace('Valcairn.html' + location.search + location.hash);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CastleKnight | RPG 2D Medieval</title>
   <meta name="description" content="CastleKnight - Videojuego Top-Down RPG 2D de acción y fantasía medieval.">
